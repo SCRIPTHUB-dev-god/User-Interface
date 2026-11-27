@@ -249,8 +249,27 @@ function library:Notification(notifOptions)
     nPad.PaddingTop = UDim.new(0, 8)
     nPad.PaddingBottom = UDim.new(0, 8)
 
+    local iconValue = notifOptions.icon or notifOptions.Icon or notifOptions.Image or notifOptions.image
+    local hasIcon = iconValue ~= nil and iconValue ~= ""
+    local iconLabel = nil
+    if hasIcon then
+        iconLabel = Instance.new("ImageLabel", notifFrame)
+        iconLabel.Name = "NotifIcon"
+        iconLabel.Size = UDim2.new(0, 18, 0, 18)
+        iconLabel.Position = UDim2.new(0, 0, 0, 0)
+        iconLabel.BackgroundTransparency = 1
+        iconLabel.Image = resolveIcon(iconValue, "info")
+        iconLabel.ImageColor3 = currentTheme.IconCl
+        iconLabel.ImageTransparency = 1
+    end
     local titleLabel = Instance.new("TextLabel", notifFrame)
-    titleLabel.Size = UDim2.new(1, 0, 0, 18)
+    if hasIcon then
+        titleLabel.Size = UDim2.new(1, -24, 0, 18)
+        titleLabel.Position = UDim2.new(0, 24, 0, 0)
+    else
+        titleLabel.Size = UDim2.new(1, 0, 0, 18)
+        titleLabel.Position = UDim2.new(0, 0, 0, 0)
+    end
     titleLabel.BackgroundTransparency = 1
     titleLabel.Text = title
     titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -281,6 +300,7 @@ function library:Notification(notifOptions)
     tween(nStroke, infoIn, {Transparency = 0}):Play()
     tween(titleLabel, infoIn, {TextTransparency = 0}):Play()
     tween(descLabel, infoIn, {TextTransparency = 0}):Play()
+    if iconLabel then tween(iconLabel, infoIn, {ImageTransparency = 0}):Play() end
 
     task.delay(duration, function()
         local infoOut = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
@@ -288,6 +308,7 @@ function library:Notification(notifOptions)
         tween(nStroke, infoOut, {Transparency = 1}):Play()
         tween(titleLabel, infoOut, {TextTransparency = 1}):Play()
         tween(descLabel, infoOut, {TextTransparency = 1}):Play()
+        if iconLabel then tween(iconLabel, infoOut, {ImageTransparency = 1}):Play() end
         t1:Play()
         t1.Completed:Connect(function()
             notifFrame:Destroy()
@@ -537,7 +558,7 @@ function library:window(options)
     headerTitleConstraint.MaxTextSize = 13
 
     local intagVisible = false
-    local intag = Instance.new("CanvasGroup", MainUI)
+    local intag = Instance.new("CanvasGroup", ScreenGui)
     intag.Name = "Intag"
     intag.Size = UDim2.new(0, 0, 0, 28)
     intag.AutomaticSize = Enum.AutomaticSize.X
@@ -547,7 +568,7 @@ function library:window(options)
     intag.BackgroundTransparency = bgTrans
     intag.BorderSizePixel = 0
     intag.Visible = false
-    intag.ZIndex = 60
+    intag.ZIndex = 100
     Instance.new("UICorner", intag).CornerRadius = UDim.new(1, 0)
     local intagStroke = createStroke(intag)
     intagStroke.Color = currentTheme.Stroke
@@ -565,7 +586,7 @@ function library:window(options)
     intagLabel.Font = Enum.Font.GothamMedium
     intagLabel.TextSize = 12
     intagLabel.TextXAlignment = Enum.TextXAlignment.Center
-    intagLabel.ZIndex = 61
+    intagLabel.ZIndex = 101
     local fpsCount = 0
     local fpsValue = 0
     local lastFpsUpdate = tick()
@@ -591,7 +612,7 @@ function library:window(options)
             intagVisible = true
             intag.Visible = true
             intag.Position = UDim2.new(0.5, 0, 0, -50)
-            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 8)}):Play()
+            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
         end
     end
     local headerTitleBtn = Instance.new("TextButton", Header)
@@ -1719,9 +1740,9 @@ function library:window(options)
             arrow.TextSize = 12
             local expanded = false
             local optionButtons = {}
-            local panelHeight = math.clamp((search and 34 or 0) + (#list * 32) + 12, 80, 240)
+            local panelHeight = math.clamp((search and 36 or 0) + (#list * 32) + 12, 80, 240)
             local panelFinalPos = UDim2.new(1, -210, 0.5, -panelHeight / 2)
-            local panelStartPos = UDim2.new(0, -210, 0.5, -panelHeight / 2)
+            local panelStartPos = UDim2.new(1, 10, 0.5, -panelHeight / 2)
             local dimBtn = Instance.new("TextButton", MainUI)
             dimBtn.Name = title .. "DropdownDim"
             dimBtn.Size = UDim2.new(1, 0, 1, 0)
@@ -1777,11 +1798,19 @@ function library:window(options)
                 local sBStroke = createStroke(searchBox)
                 sBStroke.Color = currentTheme.Stroke
                 sBStroke.Thickness = 1
+                local searchSeparator = Instance.new("Frame", panel)
+                searchSeparator.Name = "SearchSeparator"
+                searchSeparator.Size = UDim2.new(1, -12, 0, 1)
+                searchSeparator.Position = UDim2.new(0, 6, 0, 34)
+                searchSeparator.BackgroundColor3 = currentTheme.Stroke
+                searchSeparator.BorderSizePixel = 0
+                searchSeparator.ZIndex = 51
+                searchSeparator.Visible = useStrokeUi
             end
             local optionsScroll = Instance.new("ScrollingFrame", panel)
             if search then
-                optionsScroll.Size = UDim2.new(1, 0, 1, -34)
-                optionsScroll.Position = UDim2.new(0, 0, 0, 34)
+                optionsScroll.Size = UDim2.new(1, 0, 1, -36)
+                optionsScroll.Position = UDim2.new(0, 0, 0, 36)
             else
                 optionsScroll.Size = UDim2.new(1, 0, 1, 0)
                 optionsScroll.Position = UDim2.new(0, 0, 0, 0)
@@ -1867,7 +1896,7 @@ function library:window(options)
                 opt.Size = UDim2.new(1, 0, 0, 28)
                 opt.BackgroundColor3 = isSel and lightenColor(currentTheme.ButtonBG, 0.12) or currentTheme.ButtonBG
                 opt.BackgroundTransparency = bgTrans
-                opt.Text = "  " .. val
+                opt.Text = "     " .. val
                 opt.TextColor3 = isSel and currentTheme.Accent or Color3.fromRGB(200, 200, 200)
                 opt.Font = Enum.Font.Gotham
                 opt.TextSize = 12
@@ -1878,8 +1907,8 @@ function library:window(options)
                 Instance.new("UICorner", opt).CornerRadius = UDim.new(0, 4)
                 local indicator = Instance.new("Frame", opt)
                 indicator.Name = "SelectedLine"
-                indicator.Size = UDim2.new(0, 16, 0, 3)
-                indicator.Position = UDim2.new(1, -24, 0.5, -1)
+                indicator.Size = UDim2.new(0, 3, 0, 20)
+                indicator.Position = UDim2.new(0, 8, 0.5, -10)
                 indicator.BackgroundColor3 = currentTheme.Accent
                 indicator.BorderSizePixel = 0
                 indicator.Visible = isSel
