@@ -13,6 +13,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
 
 for _, oldName in ipairs({"PremiumMobileGui", "PremiumHub", "Fire_ui", "Fireui"}) do
     local oldGui = PlayerGui:FindFirstChild(oldName)
@@ -535,6 +536,73 @@ function library:window(options)
     local headerTitleConstraint = Instance.new("UITextSizeConstraint", headerTitle)
     headerTitleConstraint.MaxTextSize = 13
 
+    local intagVisible = false
+    local intag = Instance.new("CanvasGroup", MainUI)
+    intag.Name = "Intag"
+    intag.Size = UDim2.new(0, 0, 0, 28)
+    intag.AutomaticSize = Enum.AutomaticSize.X
+    intag.AnchorPoint = Vector2.new(0.5, 0)
+    intag.Position = UDim2.new(0.5, 0, 0, -50)
+    intag.BackgroundColor3 = currentTheme.SectionBG
+    intag.BackgroundTransparency = bgTrans
+    intag.BorderSizePixel = 0
+    intag.Visible = false
+    intag.ZIndex = 60
+    Instance.new("UICorner", intag).CornerRadius = UDim.new(1, 0)
+    local intagStroke = createStroke(intag)
+    intagStroke.Color = currentTheme.Stroke
+    intagStroke.Thickness = 1
+    local intagPad = Instance.new("UIPadding", intag)
+    intagPad.PaddingLeft = UDim.new(0, 14)
+    intagPad.PaddingRight = UDim.new(0, 14)
+    local intagLabel = Instance.new("TextLabel", intag)
+    intagLabel.Name = "IntagLabel"
+    intagLabel.Size = UDim2.new(0, 0, 1, 0)
+    intagLabel.AutomaticSize = Enum.AutomaticSize.X
+    intagLabel.BackgroundTransparency = 1
+    intagLabel.Text = "FPS: 0 | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
+    intagLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    intagLabel.Font = Enum.Font.GothamMedium
+    intagLabel.TextSize = 12
+    intagLabel.TextXAlignment = Enum.TextXAlignment.Center
+    intagLabel.ZIndex = 61
+    local fpsCount = 0
+    local fpsValue = 0
+    local lastFpsUpdate = tick()
+    RunService.RenderStepped:Connect(function()
+        fpsCount = fpsCount + 1
+        local now = tick()
+        local elapsed = now - lastFpsUpdate
+        if elapsed >= 0.5 then
+            fpsValue = math.floor(fpsCount / elapsed + 0.5)
+            fpsCount = 0
+            lastFpsUpdate = now
+            intagLabel.Text = "FPS: " .. tostring(fpsValue) .. " | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
+        end
+    end)
+    local function toggleIntag()
+        if intagVisible then
+            intagVisible = false
+            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, 0, 0, -50)}):Play()
+            task.delay(0.31, function()
+                if not intagVisible then intag.Visible = false end
+            end)
+        else
+            intagVisible = true
+            intag.Visible = true
+            intag.Position = UDim2.new(0.5, 0, 0, -50)
+            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 8)}):Play()
+        end
+    end
+    local headerTitleBtn = Instance.new("TextButton", Header)
+    headerTitleBtn.Name = "HeaderTitleButton"
+    headerTitleBtn.Size = UDim2.new(0, 106, 0, 32)
+    headerTitleBtn.Position = UDim2.new(0, 48, 0, 8)
+    headerTitleBtn.BackgroundTransparency = 1
+    headerTitleBtn.Text = ""
+    headerTitleBtn.ZIndex = 10
+    headerTitleBtn.MouseButton1Click:Connect(toggleIntag)
+
     local headerDesc = Instance.new("TextLabel", Header)
     headerDesc.Name = "HeaderDesc"
     headerDesc.Size = UDim2.new(0, 106, 0, 14)
@@ -669,15 +737,18 @@ function library:window(options)
         layout.FillDirection = Enum.FillDirection.Horizontal
         layout.SortOrder = Enum.SortOrder.LayoutOrder
         layout.VerticalAlignment = Enum.VerticalAlignment.Center
+        layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
         layout.Padding = UDim.new(0, 4)
 
         local leftLine = Instance.new("Frame", holder)
-        leftLine.Size = UDim2.new(0.5, -4, 0, 3)
+        leftLine.Size = UDim2.new(0, 0, 0, 3)
         leftLine.BackgroundColor3 = currentTheme.Stroke
         leftLine.BorderSizePixel = 0
         leftLine.LayoutOrder = 1
         leftLine.Visible = useStrokeUi
         Instance.new("UICorner", leftLine).CornerRadius = UDim.new(1, 0)
+        local leftFlex = Instance.new("UIFlexItem", leftLine)
+        leftFlex.FlexMode = Enum.UIFlexMode.Fill
         local leftGradient = Instance.new("UIGradient", leftLine)
         leftGradient.Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0.55),
@@ -692,15 +763,18 @@ function library:window(options)
         label.TextColor3 = Color3.fromRGB(150, 150, 150)
         label.Font = Enum.Font.GothamBold
         label.TextSize = 8
+        label.TextXAlignment = Enum.TextXAlignment.Center
         label.LayoutOrder = 2
 
         local rightLine = Instance.new("Frame", holder)
-        rightLine.Size = UDim2.new(0.5, -4, 0, 3)
+        rightLine.Size = UDim2.new(0, 0, 0, 3)
         rightLine.BackgroundColor3 = currentTheme.Stroke
         rightLine.BorderSizePixel = 0
         rightLine.LayoutOrder = 3
         rightLine.Visible = useStrokeUi
         Instance.new("UICorner", rightLine).CornerRadius = UDim.new(1, 0)
+        local rightFlex = Instance.new("UIFlexItem", rightLine)
+        rightFlex.FlexMode = Enum.UIFlexMode.Fill
         local rightGradient = Instance.new("UIGradient", rightLine)
         rightGradient.Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0),
@@ -1398,15 +1472,18 @@ function library:window(options)
             layout.FillDirection = Enum.FillDirection.Horizontal
             layout.SortOrder = Enum.SortOrder.LayoutOrder
             layout.VerticalAlignment = Enum.VerticalAlignment.Center
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
             layout.Padding = UDim.new(0, 6)
 
             local leftLine = Instance.new("Frame", holder)
-            leftLine.Size = UDim2.new(0.5, -6, 0, 3)
+            leftLine.Size = UDim2.new(0, 0, 0, 3)
             leftLine.BackgroundColor3 = currentTheme.Stroke
             leftLine.BorderSizePixel = 0
             leftLine.LayoutOrder = 1
             leftLine.Visible = useStrokeUi
             Instance.new("UICorner", leftLine).CornerRadius = UDim.new(1, 0)
+            local leftFlex = Instance.new("UIFlexItem", leftLine)
+            leftFlex.FlexMode = Enum.UIFlexMode.Fill
             local leftGradient = Instance.new("UIGradient", leftLine)
             leftGradient.Transparency = NumberSequence.new({
                 NumberSequenceKeypoint.new(0, 0.55),
@@ -1421,15 +1498,18 @@ function library:window(options)
             label.TextColor3 = Color3.fromRGB(160, 160, 160)
             label.Font = Enum.Font.GothamBold
             label.TextSize = 10
+            label.TextXAlignment = Enum.TextXAlignment.Center
             label.LayoutOrder = 2
 
             local rightLine = Instance.new("Frame", holder)
-            rightLine.Size = UDim2.new(0.5, -6, 0, 3)
+            rightLine.Size = UDim2.new(0, 0, 0, 3)
             rightLine.BackgroundColor3 = currentTheme.Stroke
             rightLine.BorderSizePixel = 0
             rightLine.LayoutOrder = 3
             rightLine.Visible = useStrokeUi
             Instance.new("UICorner", rightLine).CornerRadius = UDim.new(1, 0)
+            local rightFlex = Instance.new("UIFlexItem", rightLine)
+            rightFlex.FlexMode = Enum.UIFlexMode.Fill
             local rightGradient = Instance.new("UIGradient", rightLine)
         rightGradient.Transparency = NumberSequence.new({
             NumberSequenceKeypoint.new(0, 0),
@@ -1594,6 +1674,9 @@ function library:window(options)
             local isMulti = ddOptions.Multi or false
             local search = ddOptions.Search or false
             local callback = ddOptions.Callback or function() end
+            local function lightenColor(c, amt)
+                return Color3.new(math.clamp(c.R + amt, 0, 1), math.clamp(c.G + amt, 0, 1), math.clamp(c.B + amt, 0, 1))
+            end
             local ddFrame = Instance.new("Frame", containerFrame)
             ddFrame.Size = UDim2.new(1, 0, 0, 36)
             ddFrame.BackgroundColor3 = currentTheme.ButtonBG
@@ -1637,16 +1720,30 @@ function library:window(options)
             local expanded = false
             local optionButtons = {}
             local panelHeight = math.clamp((search and 34 or 0) + (#list * 32) + 12, 80, 240)
-            local panel = Instance.new("Frame", MainUI)
+            local panelFinalPos = UDim2.new(1, -210, 0.5, -panelHeight / 2)
+            local panelStartPos = UDim2.new(0, -210, 0.5, -panelHeight / 2)
+            local dimBtn = Instance.new("TextButton", MainUI)
+            dimBtn.Name = title .. "DropdownDim"
+            dimBtn.Size = UDim2.new(1, 0, 1, 0)
+            dimBtn.Position = UDim2.new(0, 0, 0, 0)
+            dimBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            dimBtn.BackgroundTransparency = 1
+            dimBtn.BorderSizePixel = 0
+            dimBtn.Visible = false
+            dimBtn.ZIndex = 40
+            dimBtn.Text = ""
+            dimBtn.AutoButtonColor = false
+            local panel = Instance.new("CanvasGroup", MainUI)
             panel.Name = title .. "DropdownPanel"
             panel.Size = UDim2.new(0, 200, 0, panelHeight)
-            panel.Position = UDim2.new(1, -210, 0.5, -panelHeight / 2)
+            panel.Position = panelStartPos
             panel.BackgroundColor3 = currentTheme.SectionBG
             panel.BackgroundTransparency = bgTrans
             panel.BorderSizePixel = 0
             panel.ClipsDescendants = true
             panel.Visible = false
             panel.ZIndex = 50
+            panel.GroupTransparency = 1
             Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 8)
             local panelStroke = createStroke(panel)
             panelStroke.Color = currentTheme.Stroke
@@ -1715,30 +1812,63 @@ function library:window(options)
             local function refreshOptionVisuals()
                 for _, item in ipairs(optionButtons) do
                     local isSelected = table.find(selected, item.Value) ~= nil
-                    item.Button.BackgroundColor3 = isSelected and currentTheme.SectionBG or currentTheme.ButtonBG
+                    item.Button.BackgroundColor3 = isSelected and lightenColor(currentTheme.ButtonBG, 0.12) or currentTheme.ButtonBG
                     item.Button.TextColor3 = isSelected and currentTheme.Accent or Color3.fromRGB(200, 200, 200)
+                    item.Indicator.Visible = isSelected
                 end
             end
             local function closePanel()
+                if not expanded then return end
                 expanded = false
-                panel.Visible = false
                 arrow.Text = "v"
                 if currentOpenDropdown == closePanel then currentOpenDropdown = nil end
+                TweenService:Create(dimBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 1}):Play()
+                TweenService:Create(panel, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = panelStartPos, GroupTransparency = 1}):Play()
+                task.delay(0.26, function()
+                    if not expanded then
+                        panel.Visible = false
+                        dimBtn.Visible = false
+                    end
+                end)
             end
             local function openPanel()
                 if currentOpenDropdown and currentOpenDropdown ~= closePanel then currentOpenDropdown() end
                 expanded = true
+                dimBtn.Visible = true
+                dimBtn.BackgroundTransparency = 1
                 panel.Visible = true
+                panel.Position = panelStartPos
+                panel.GroupTransparency = 1
                 arrow.Text = "^"
                 currentOpenDropdown = closePanel
+                TweenService:Create(dimBtn, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.75}):Play()
+                TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = panelFinalPos, GroupTransparency = 0}):Play()
             end
+            local pressStartTime = 0
+            local pressStartPos = Vector2.new(0, 0)
+            dimBtn.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    pressStartTime = tick()
+                    pressStartPos = input.Position
+                end
+            end)
+            dimBtn.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    local dt = tick() - pressStartTime
+                    local dist = (input.Position - pressStartPos).Magnitude
+                    if dt < 0.35 and dist < 12 then
+                        closePanel()
+                    end
+                end
+            end)
             for i, val in ipairs(list) do
+                local isSel = table.find(selected, val) ~= nil
                 local opt = Instance.new("TextButton", optionsScroll)
                 opt.Size = UDim2.new(1, 0, 0, 28)
-                opt.BackgroundColor3 = table.find(selected, val) and currentTheme.SectionBG or currentTheme.ButtonBG
+                opt.BackgroundColor3 = isSel and lightenColor(currentTheme.ButtonBG, 0.12) or currentTheme.ButtonBG
                 opt.BackgroundTransparency = bgTrans
                 opt.Text = "  " .. val
-                opt.TextColor3 = table.find(selected, val) and currentTheme.Accent or Color3.fromRGB(200, 200, 200)
+                opt.TextColor3 = isSel and currentTheme.Accent or Color3.fromRGB(200, 200, 200)
                 opt.Font = Enum.Font.Gotham
                 opt.TextSize = 12
                 opt.TextXAlignment = Enum.TextXAlignment.Left
@@ -1746,7 +1876,16 @@ function library:window(options)
                 opt.LayoutOrder = i
                 opt.ZIndex = 52
                 Instance.new("UICorner", opt).CornerRadius = UDim.new(0, 4)
-                table.insert(optionButtons, {Button = opt, Value = val})
+                local indicator = Instance.new("Frame", opt)
+                indicator.Name = "SelectedLine"
+                indicator.Size = UDim2.new(0, 16, 0, 3)
+                indicator.Position = UDim2.new(1, -24, 0.5, -1)
+                indicator.BackgroundColor3 = currentTheme.Accent
+                indicator.BorderSizePixel = 0
+                indicator.Visible = isSel
+                indicator.ZIndex = 53
+                Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
+                table.insert(optionButtons, {Button = opt, Value = val, Indicator = indicator})
                 opt.MouseButton1Click:Connect(function()
                     if isMulti then
                         local found = table.find(selected, val)
@@ -2171,7 +2310,7 @@ function library:window(options)
             if library.Flags[flag] ~= nil then default = library.Flags[flag] end
             if flag then library.Flags[flag] = default end
             local callback = inpOptions.Callback or function() end
-            local placeholderText = inpOptions.placeholder or inpOptions.Placeholder or inpOptions.PlaceholderText or "Input here"
+            local placeholderText = inpOptions.placeholder or inpOptions.Placeholder or inpOptions.PlaceholderText or "content"
 
             local inpFrame = Instance.new("Frame", containerFrame)
             inpFrame.Size = UDim2.new(1, 0, 0, 36)
