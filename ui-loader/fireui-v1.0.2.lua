@@ -225,11 +225,19 @@ function library:Notification(notifOptions)
     local duration = notifOptions.duration or 5
     local currentTheme = library.CurrentTheme or themes.dark
 
-    local notifFrame = Instance.new("Frame", NotifContainer)
+    local notifHolder = Instance.new("Frame", NotifContainer)
+    notifHolder.Name = "NotifHolder"
+    notifHolder.Size = UDim2.new(1, 0, 0, 0)
+    notifHolder.BackgroundTransparency = 1
+    notifHolder.BorderSizePixel = 0
+    notifHolder.ClipsDescendants = false
+    notifHolder.AutomaticSize = Enum.AutomaticSize.Y
+    local notifFrame = Instance.new("Frame", notifHolder)
     notifFrame.Name = "Notif"
     notifFrame.Size = UDim2.new(1, 0, 0, 0)
+    notifFrame.Position = UDim2.new(1, 20, 0, 0)
     notifFrame.BackgroundColor3 = currentTheme.MainBG
-    notifFrame.BackgroundTransparency = 0.1
+    notifFrame.BackgroundTransparency = 1
     notifFrame.BorderSizePixel = 0
     notifFrame.ClipsDescendants = true
     notifFrame.AutomaticSize = Enum.AutomaticSize.Y
@@ -296,22 +304,24 @@ function library:Notification(notifOptions)
     end
 
     local infoIn = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-    tween(notifFrame, infoIn, {BackgroundTransparency = 0.1}):Play()
+    local showTween = tween(notifFrame, infoIn, {Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.1})
     tween(nStroke, infoIn, {Transparency = 0}):Play()
     tween(titleLabel, infoIn, {TextTransparency = 0}):Play()
     tween(descLabel, infoIn, {TextTransparency = 0}):Play()
     if iconLabel then tween(iconLabel, infoIn, {ImageTransparency = 0}):Play() end
-
-    task.delay(duration, function()
-        local infoOut = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-        local t1 = tween(notifFrame, infoOut, {BackgroundTransparency = 1})
-        tween(nStroke, infoOut, {Transparency = 1}):Play()
-        tween(titleLabel, infoOut, {TextTransparency = 1}):Play()
-        tween(descLabel, infoOut, {TextTransparency = 1}):Play()
-        if iconLabel then tween(iconLabel, infoOut, {ImageTransparency = 1}):Play() end
-        t1:Play()
-        t1.Completed:Connect(function()
-            notifFrame:Destroy()
+    showTween:Play()
+    showTween.Completed:Connect(function()
+        task.delay(duration, function()
+            local infoOut = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+            local t1 = tween(notifFrame, infoOut, {BackgroundTransparency = 1})
+            tween(nStroke, infoOut, {Transparency = 1}):Play()
+            tween(titleLabel, infoOut, {TextTransparency = 1}):Play()
+            tween(descLabel, infoOut, {TextTransparency = 1}):Play()
+            if iconLabel then tween(iconLabel, infoOut, {ImageTransparency = 1}):Play() end
+            t1:Play()
+            t1.Completed:Connect(function()
+                notifHolder:Destroy()
+            end)
         end)
     end)
 end
@@ -329,6 +339,9 @@ function library:window(options)
     if currentTheme.StrokeUi ~= nil then useStrokeUi = currentTheme.StrokeUi end
     if options.StrokeUi ~= nil then useStrokeUi = options.StrokeUi end
     if options.StrokeEnabled ~= nil then useStrokeUi = options.StrokeEnabled end
+    local intagAtStart = options.intag
+    if intagAtStart == nil then intagAtStart = options.Intag end
+    if intagAtStart == nil then intagAtStart = false end
     local currentOpenDropdown = nil
     local function createStroke(parent)
         local s = Instance.new("UIStroke", parent)
@@ -614,6 +627,9 @@ function library:window(options)
             intag.Position = UDim2.new(0.5, 0, 0, -50)
             TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
         end
+    end
+    if intagAtStart then
+        toggleIntag()
     end
     local headerTitleBtn = Instance.new("TextButton", Header)
     headerTitleBtn.Name = "HeaderTitleButton"
@@ -1258,9 +1274,91 @@ function library:window(options)
         end
 
         local methods = {}
+        local pendingGroupRow = nil
 
         function methods:AddTitle(tOptions)
             return addTitleFunc(tOptions)
+        end
+
+        function methods:AddGroup(gCfg)
+            gCfg = gCfg or {}
+            local side = gCfg.side or gCfg.Side or "left"
+            if type(side) == "string" then side = side:lower() end
+            if side ~= "left" and side ~= "right" then side = "left" end
+            if not pendingGroupRow or pendingGroupRow[side] then
+                local groupRow = Instance.new("Frame", containerFrame)
+                groupRow.Name = "GroupRow"
+                groupRow.Size = UDim2.new(1, 0, 0, 0)
+                groupRow.AutomaticSize = Enum.AutomaticSize.Y
+                groupRow.BackgroundTransparency = 1
+                groupRow.BorderSizePixel = 0
+                groupRow.ClipsDescendants = false
+                local leftContainer = Instance.new("Frame", groupRow)
+                leftContainer.Name = "GroupLeft"
+                leftContainer.Size = UDim2.new(0.5, -4, 0, 0)
+                leftContainer.Position = UDim2.new(0, 0, 0, 0)
+                leftContainer.AutomaticSize = Enum.AutomaticSize.Y
+                leftContainer.BackgroundTransparency = 1
+                leftContainer.BorderSizePixel = 0
+                local leftPad = Instance.new("UIPadding", leftContainer)
+                leftPad.PaddingRight = UDim.new(0, 2)
+                local leftLayout = Instance.new("UIListLayout", leftContainer)
+                leftLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                leftLayout.Padding = UDim.new(0, 6)
+                local rightContainer = Instance.new("Frame", groupRow)
+                rightContainer.Name = "GroupRight"
+                rightContainer.Size = UDim2.new(0.5, -4, 0, 0)
+                rightContainer.Position = UDim2.new(0.5, 4, 0, 0)
+                rightContainer.AutomaticSize = Enum.AutomaticSize.Y
+                rightContainer.BackgroundTransparency = 1
+                rightContainer.BorderSizePixel = 0
+                local rightPad = Instance.new("UIPadding", rightContainer)
+                rightPad.PaddingLeft = UDim.new(0, 2)
+                local rightLayout = Instance.new("UIListLayout", rightContainer)
+                rightLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                rightLayout.Padding = UDim.new(0, 6)
+                local middleLine = Instance.new("Frame", groupRow)
+                middleLine.Name = "GroupMiddleLine"
+                middleLine.Size = UDim2.new(0, 1, 1, 0)
+                middleLine.Position = UDim2.new(0.5, -0.5, 0, 0)
+                middleLine.BackgroundColor3 = currentTheme.Stroke
+                middleLine.BorderSizePixel = 0
+                middleLine.Visible = useStrokeUi
+                middleLine.ZIndex = 2
+                local rowData = {Row = groupRow, Left = leftContainer, Right = rightContainer, Line = middleLine, left = false, right = false, leftHasSection = false, rightHasSection = false}
+                local function updateGroupLine()
+                    if rowData.leftHasSection and rowData.rightHasSection then
+                        rowData.Line.Visible = false
+                    else
+                        rowData.Line.Visible = useStrokeUi
+                    end
+                end
+                leftContainer.ChildAdded:Connect(function(child)
+                    if child.Name:match("Section$") then
+                        rowData.leftHasSection = true
+                        updateGroupLine()
+                    end
+                end)
+                rightContainer.ChildAdded:Connect(function(child)
+                    if child.Name:match("Section$") then
+                        rowData.rightHasSection = true
+                        updateGroupLine()
+                    end
+                end)
+                pendingGroupRow = rowData
+            end
+            local targetContainer = nil
+            if side == "left" then
+                pendingGroupRow.left = true
+                targetContainer = pendingGroupRow.Left
+            else
+                pendingGroupRow.right = true
+                targetContainer = pendingGroupRow.Right
+            end
+            if pendingGroupRow.left and pendingGroupRow.right then
+                pendingGroupRow = nil
+            end
+            return buatElementMethods(targetContainer)
         end
 
         function methods:section(cfg)
@@ -1908,7 +2006,7 @@ function library:window(options)
                 local indicator = Instance.new("Frame", opt)
                 indicator.Name = "SelectedLine"
                 indicator.Size = UDim2.new(0, 3, 0, 20)
-                indicator.Position = UDim2.new(0, 8, 0.5, -10)
+                indicator.Position = UDim2.new(0, 0, 0.5, -10)
                 indicator.BackgroundColor3 = currentTheme.Accent
                 indicator.BorderSizePixel = 0
                 indicator.Visible = isSel
