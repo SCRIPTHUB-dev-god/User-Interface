@@ -1286,62 +1286,122 @@ function library:window(options)
             if type(side) == "string" then side = side:lower() end
             if side ~= "left" and side ~= "right" then side = "left" end
             if not pendingGroupRow or pendingGroupRow[side] then
+                local cardFrame = nil
+                local tabScroll = nil
+                local cur = containerFrame
+                while cur do
+                    if cur.Name == "Card" then
+                        cardFrame = cur
+                        tabScroll = cur:FindFirstChild("Scroll")
+                        break
+                    end
+                    cur = cur.Parent
+                end
+                local isTabLevel = containerFrame.Name == "Scroll"
                 local groupRow = Instance.new("Frame", containerFrame)
                 groupRow.Name = "GroupRow"
-                groupRow.Size = UDim2.new(1, 0, 0, 0)
-                groupRow.AutomaticSize = Enum.AutomaticSize.Y
                 groupRow.BackgroundTransparency = 1
                 groupRow.BorderSizePixel = 0
                 groupRow.ClipsDescendants = false
-                local leftContainer = Instance.new("Frame", groupRow)
+                if isTabLevel and tabScroll then
+                    local h = tabScroll.AbsoluteSize.Y
+                    if h and h > 0 then
+                        groupRow.Size = UDim2.new(1, 0, 0, math.max(100, h - 12))
+                    else
+                        groupRow.Size = UDim2.new(1, 0, 0, 350)
+                    end
+                    tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                        local nh = tabScroll.AbsoluteSize.Y
+                        if nh and nh > 0 then
+                            groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
+                        end
+                    end)
+                else
+                    groupRow.Size = UDim2.new(1, 0, 0, 350)
+                end
+                local leftContainer = Instance.new("ScrollingFrame", groupRow)
                 leftContainer.Name = "GroupLeft"
-                leftContainer.Size = UDim2.new(0.5, -4, 0, 0)
+                leftContainer.Size = UDim2.new(0.5, -4, 1, 0)
                 leftContainer.Position = UDim2.new(0, 0, 0, 0)
-                leftContainer.AutomaticSize = Enum.AutomaticSize.Y
                 leftContainer.BackgroundTransparency = 1
                 leftContainer.BorderSizePixel = 0
+                leftContainer.ScrollBarThickness = 3
+                leftContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+                leftContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                leftContainer.ClipsDescendants = true
                 local leftPad = Instance.new("UIPadding", leftContainer)
+                leftPad.PaddingLeft = UDim.new(0, 2)
                 leftPad.PaddingRight = UDim.new(0, 2)
+                leftPad.PaddingTop = UDim.new(0, 2)
+                leftPad.PaddingBottom = UDim.new(0, 6)
                 local leftLayout = Instance.new("UIListLayout", leftContainer)
                 leftLayout.SortOrder = Enum.SortOrder.LayoutOrder
                 leftLayout.Padding = UDim.new(0, 6)
-                local rightContainer = Instance.new("Frame", groupRow)
+                local rightContainer = Instance.new("ScrollingFrame", groupRow)
                 rightContainer.Name = "GroupRight"
-                rightContainer.Size = UDim2.new(0.5, -4, 0, 0)
+                rightContainer.Size = UDim2.new(0.5, -4, 1, 0)
                 rightContainer.Position = UDim2.new(0.5, 4, 0, 0)
-                rightContainer.AutomaticSize = Enum.AutomaticSize.Y
                 rightContainer.BackgroundTransparency = 1
                 rightContainer.BorderSizePixel = 0
+                rightContainer.ScrollBarThickness = 3
+                rightContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+                rightContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                rightContainer.ClipsDescendants = true
                 local rightPad = Instance.new("UIPadding", rightContainer)
                 rightPad.PaddingLeft = UDim.new(0, 2)
+                rightPad.PaddingRight = UDim.new(0, 2)
+                rightPad.PaddingTop = UDim.new(0, 2)
+                rightPad.PaddingBottom = UDim.new(0, 6)
                 local rightLayout = Instance.new("UIListLayout", rightContainer)
                 rightLayout.SortOrder = Enum.SortOrder.LayoutOrder
                 rightLayout.Padding = UDim.new(0, 6)
-                local middleLine = Instance.new("Frame", groupRow)
-                middleLine.Name = "GroupMiddleLine"
-                middleLine.Size = UDim2.new(0, 1, 1, 0)
-                middleLine.Position = UDim2.new(0.5, -0.5, 0, 0)
-                middleLine.BackgroundColor3 = currentTheme.Stroke
-                middleLine.BorderSizePixel = 0
-                middleLine.Visible = useStrokeUi
-                middleLine.ZIndex = 2
-                local rowData = {Row = groupRow, Left = leftContainer, Right = rightContainer, Line = middleLine, left = false, right = false, leftHasSection = false, rightHasSection = false}
+                local middleLine = nil
+                if isTabLevel and cardFrame then
+                    middleLine = Instance.new("Frame", cardFrame)
+                    middleLine.Name = "GroupMiddleLine"
+                    middleLine.Size = UDim2.new(0, 1, 1, -24)
+                    middleLine.Position = UDim2.new(0.5, -0.5, 0, 12)
+                    middleLine.BackgroundColor3 = currentTheme.Stroke
+                    middleLine.BorderSizePixel = 0
+                    middleLine.Visible = useStrokeUi
+                    middleLine.ZIndex = 10
+                else
+                    middleLine = Instance.new("Frame", groupRow)
+                    middleLine.Name = "GroupMiddleLine"
+                    middleLine.Size = UDim2.new(0, 1, 1, 0)
+                    middleLine.Position = UDim2.new(0.5, -0.5, 0, 0)
+                    middleLine.BackgroundColor3 = currentTheme.Stroke
+                    middleLine.BorderSizePixel = 0
+                    middleLine.Visible = useStrokeUi
+                    middleLine.ZIndex = 2
+                end
+                local rowData = {Row = groupRow, Left = leftContainer, Right = rightContainer, Line = middleLine, left = false, right = false, leftHasSection = false, rightHasSection = false, leftHasContent = false, rightHasContent = false}
                 local function updateGroupLine()
+                    local hide = false
                     if rowData.leftHasSection and rowData.rightHasSection then
-                        rowData.Line.Visible = false
-                    else
-                        rowData.Line.Visible = useStrokeUi
+                        hide = true
+                    elseif rowData.leftHasSection and not rowData.rightHasContent then
+                        hide = true
+                    elseif rowData.rightHasSection and not rowData.leftHasContent then
+                        hide = true
                     end
+                    rowData.Line.Visible = (not hide) and useStrokeUi
                 end
                 leftContainer.ChildAdded:Connect(function(child)
-                    if child.Name:match("Section$") then
-                        rowData.leftHasSection = true
+                    if child:IsA("GuiObject") then
+                        rowData.leftHasContent = true
+                        if child.Name:match("Section$") then
+                            rowData.leftHasSection = true
+                        end
                         updateGroupLine()
                     end
                 end)
                 rightContainer.ChildAdded:Connect(function(child)
-                    if child.Name:match("Section$") then
-                        rowData.rightHasSection = true
+                    if child:IsA("GuiObject") then
+                        rowData.rightHasContent = true
+                        if child.Name:match("Section$") then
+                            rowData.rightHasSection = true
+                        end
                         updateGroupLine()
                     end
                 end)
