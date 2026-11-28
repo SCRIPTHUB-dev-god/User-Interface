@@ -23,6 +23,53 @@ end
 
 local library = {}
 library.CurrentTheme = nil
+local serviceNames = {"Players","Workspace","ReplicatedStorage","ServerStorage","ServerScriptService","StarterGui","StarterPack","StarterPlayer","StarterCharacterScripts","StarterPlayerScripts","ReplicatedFirst","Lighting","SoundService","TweenService","UserInputService","RunService","HttpService","ContextActionService","GuiService","MarketplaceService","DataStoreService","TeleportService","PathfindingService","CollectionService","Debris","Teams","Chat","TextService","TextChatService","BadgeService","GroupService","InsertService","AssetService","AvatarEditorService","SocialService","NotificationService","LocalizationService","TestService","AnalyticsService","MemoryStoreService","MessagingService","PolicyService","FriendService","GamepadService","HapticService","VRService","VoiceChatService","ContentProvider","CoreGui","LogService","Selection","ChangeHistoryService","PluginGuiService","ScriptService","Stats","UserService","VirtualInputManager","KeyboardService","PhysicsService","MaterialService","AdService","BrowserService","StarterPlayerScripts","StarterCharacterScripts"}
+local function levenshtein(a, b)
+    local lenA = #a
+    local lenB = #b
+    if lenA == 0 then return lenB end
+    if lenB == 0 then return lenA end
+    local matrix = {}
+    for i = 0, lenA do matrix[i] = {[0] = i} end
+    for j = 0, lenB do matrix[0][j] = j end
+    for i = 1, lenA do
+        for j = 1, lenB do
+            local cost = 1
+            if a:sub(i, i) == b:sub(j, j) then cost = 0 end
+            matrix[i][j] = math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost)
+        end
+    end
+    return matrix[lenA][lenB]
+end
+local function reviseServiceName(input)
+    if type(input) ~= "string" then return input end
+    local trimmed = input:gsub("^%s+", ""):gsub("%s+$", "")
+    if trimmed == "" then return trimmed end
+    local lower = trimmed:lower():gsub("[%s_%-]", "")
+    for _, name in ipairs(serviceNames) do
+        if name:lower() == lower then return name end
+    end
+    local bestName = nil
+    local bestDist = 999
+    for _, name in ipairs(serviceNames) do
+        local dist = levenshtein(lower, name:lower())
+        if dist < bestDist then bestDist = dist bestName = name end
+    end
+    local limit = 3
+    if #lower > 10 then limit = 4 end
+    if bestDist <= limit then return bestName end
+    return trimmed
+end
+function SetService(name)
+    local fixed = reviseServiceName(name)
+    local ok, svc = pcall(function() return game:GetService(fixed) end)
+    if ok then return svc end
+    local ok2, svc2 = pcall(function() return game:GetService(name) end)
+    if ok2 then return svc2 end
+    return nil
+end
+library.SetService = SetService
+library.ReviseServiceName = reviseServiceName
 library.Flags = {}
 library._autoSavePath = ""
 library._autoSaveEnabled = false
@@ -487,18 +534,36 @@ function library:window(options)
     ToggleStroke.Thickness = 2
 
     local loadingScreenUsed = false
+    local loadingBlurActive = false
     local blurEffect = nil
-    if useBlur then
-        blurEffect = Lighting:FindFirstChild("FireuiBlur")
+    local function ensureBlurEffect()
         if not blurEffect then
-            blurEffect = Instance.new("BlurEffect")
-            blurEffect.Name = "FireuiBlur"
-            blurEffect.Size = 0
-            blurEffect.Parent = Lighting
+            blurEffect = Lighting:FindFirstChild("FireuiBlur")
+            if not blurEffect then
+                blurEffect = Instance.new("BlurEffect")
+                blurEffect.Name = "FireuiBlur"
+                blurEffect.Size = 0
+                blurEffect.Parent = Lighting
+            end
         end
+        return blurEffect
+    end
+    if useBlur then
+        ensureBlurEffect()
     end
     local function updateBlur()
-        if not useBlur or not blurEffect then
+        if loadingBlurActive then
+            local e = ensureBlurEffect()
+            e.Size = 24
+            return
+        end
+        if not useBlur then
+            if blurEffect then
+                blurEffect.Size = 0
+            end
+            return
+        end
+        if not blurEffect then
             return
         end
         if not MainUI.Visible then
@@ -508,12 +573,9 @@ function library:window(options)
         local alpha = 1 - math.clamp(MainUI.GroupTransparency, 0, 1)
         blurEffect.Size = alpha * 24
     end
-    local blurConn = nil
-    if useBlur then
-        blurConn = RunService.RenderStepped:Connect(function()
-            updateBlur()
-        end)
-    end
+    local blurConn = RunService.RenderStepped:Connect(function()
+        updateBlur()
+    end)
 
     local function showMainUI()
         MainUI.Visible = true
@@ -3527,6 +3589,10 @@ function library:window(options)
         infoTagVisible = false
         infoTag.Visible = false
         infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+        loadingBlurActive = true
+        local loadBlur = ensureBlurEffect()
+        loadBlur.Size = 0
+        TweenService:Create(loadBlur, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 24}):Play()
         local loadingFrame = Instance.new("Frame", ScreenGui)
         loadingFrame.Name = "LoadingScreen"
         loadingFrame.Size = UDim2.new(0, 2000, 0, 2000)
@@ -3694,6 +3760,19 @@ function library:window(options)
                     infoTag.Visible = true
                     infoTag.Position = UDim2.new(0.5, 0, 0, -50)
                     TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                end
+            end
+            loadingBlurActive = false
+            if not useBlur then
+                if blurEffect then
+                    local fadeBlur = TweenService:Create(blurEffect, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 0})
+                    fadeBlur:Play()
+                    fadeBlur.Completed:Connect(function()
+                        if not useBlur and not loadingBlurActive then
+                            if blurEffect then blurEffect:Destroy() end
+                            blurEffect = nil
+                        end
+                    end)
                 end
             end
             loadingFrame:Destroy()
