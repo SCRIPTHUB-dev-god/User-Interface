@@ -1315,10 +1315,17 @@ function library:window(options)
                 groupRow.BorderSizePixel = 0
                 groupRow.ClipsDescendants = false
                 do
+                    local function getPad()
+                        if tabScroll then
+                            local p = tabScroll:FindFirstChildOfClass("UIPadding")
+                            if p then return p.PaddingTop.Offset + p.PaddingBottom.Offset end
+                        end
+                        return 26
+                    end
                     local function getH()
                         if tabScroll then
                             local hh = tabScroll.AbsoluteSize.Y
-                            if hh and hh > 0 then return math.max(100, hh - 12) end
+                            if hh and hh > 0 then return math.max(100, hh - getPad()) end
                         end
                         return 350
                     end
@@ -1327,7 +1334,7 @@ function library:window(options)
                         tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
                             local nh = tabScroll.AbsoluteSize.Y
                             if nh and nh > 0 then
-                                groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
+                                groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - getPad()))
                             end
                         end)
                     end
@@ -3533,6 +3540,71 @@ function library:window(options)
 
         table.insert(window.Tabs, tabObj)
         return tabObj
+    end
+
+    function window:AddFloatLabel(flOptions)
+        flOptions = flOptions or {}
+        local flText = flOptions.text or flOptions.Text or ""
+        local floatLabel = Instance.new("CanvasGroup", ScreenGui)
+        floatLabel.Name = "FloatLabel"
+        floatLabel.Size = UDim2.new(0, 0, 0, 36)
+        floatLabel.AutomaticSize = Enum.AutomaticSize.X
+        floatLabel.AnchorPoint = Vector2.new(0, 0)
+        floatLabel.BackgroundColor3 = currentTheme.MainBG
+        floatLabel.BackgroundTransparency = bgTrans
+        floatLabel.BorderSizePixel = 0
+        floatLabel.ZIndex = 1
+        floatLabel.Visible = true
+        local function syncFloatPos()
+            local basePos = savedTogglePos
+            floatLabel.Position = UDim2.new(basePos.X.Scale, basePos.X.Offset, basePos.Y.Scale, basePos.Y.Offset + 44)
+        end
+        syncFloatPos()
+        Instance.new("UICorner", floatLabel).CornerRadius = UDim.new(0, 8)
+        local flStroke = createStroke(floatLabel)
+        flStroke.Color = currentTheme.Stroke
+        flStroke.Thickness = 2
+        local flPad = Instance.new("UIPadding", floatLabel)
+        flPad.PaddingLeft = UDim.new(0, 10)
+        flPad.PaddingRight = UDim.new(0, 10)
+        flPad.PaddingTop = UDim.new(0, 0)
+        flPad.PaddingBottom = UDim.new(0, 0)
+        local flLabel = Instance.new("TextLabel", floatLabel)
+        flLabel.Name = "FloatText"
+        flLabel.Size = UDim2.new(0, 0, 1, 0)
+        flLabel.AutomaticSize = Enum.AutomaticSize.X
+        flLabel.BackgroundTransparency = 1
+        flLabel.Text = tostring(flText)
+        flLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        flLabel.Font = Enum.Font.GothamMedium
+        flLabel.TextSize = 12
+        flLabel.TextXAlignment = Enum.TextXAlignment.Left
+        flLabel.TextYAlignment = Enum.TextYAlignment.Center
+        ToggleUI:GetPropertyChangedSignal("Position"):Connect(function()
+            local tp = ToggleUI.Position
+            if tp.X.Scale >= -0.1 then
+                floatLabel.Position = UDim2.new(tp.X.Scale, tp.X.Offset, tp.Y.Scale, tp.Y.Offset + 44)
+                savedTogglePos = tp
+            end
+        end)
+        local floatObj = {}
+        floatObj.Frame = floatLabel
+        function floatObj:visible(state)
+            floatLabel.Visible = state and true or false
+        end
+        function floatObj:Visible(state)
+            floatLabel.Visible = state and true or false
+        end
+        function floatObj:SetVisible(state)
+            floatLabel.Visible = state and true or false
+        end
+        function floatObj:SetText(newText)
+            flLabel.Text = tostring(newText or "")
+        end
+        function floatObj:SetTextColor(c)
+            if typeof(c) == "Color3" then flLabel.TextColor3 = c end
+        end
+        return floatObj
     end
 
     function window:AddLoadingScreen(opts)
