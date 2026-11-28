@@ -482,6 +482,7 @@ function library:window(options)
     ToggleStroke.Thickness = 2
 
     local loadingScreenUsed = false
+    local loadingToken = 0
 
     local function showMainUI()
         MainUI.Visible = true
@@ -3648,6 +3649,10 @@ function library:window(options)
         if showIndicator == nil then showIndicator = true end
         local loadDuration = opts.duration or opts.Duration or 5
         if type(loadDuration) ~= "number" or loadDuration <= 0 then loadDuration = 5 end
+        local oldLoading = ScreenGui:FindFirstChild("LoadingScreen")
+        if oldLoading then pcall(function() oldLoading:Destroy() end) end
+        loadingToken = loadingToken + 1
+        local myToken = loadingToken
         MainUI.Visible = false
         MainUI.GroupTransparency = 1
         MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
@@ -3736,22 +3741,32 @@ function library:window(options)
         Instance.new("UICorner", indicatorFill).CornerRadius = UDim.new(0, 3)
         local loadingObj = {}
         local function setTextLoad(a, b)
+            if myToken ~= loadingToken then return end
+            if not textloadLabel or not textloadLabel.Parent then return end
             local txt = b ~= nil and b or a
             if type(txt) == "table" then return end
-            textloadLabel.Text = tostring(txt)
-            if tostring(txt) ~= "" then textloadLabel.Visible = true end
+            local ok = pcall(function() textloadLabel.Text = tostring(txt) end)
+            if not ok then return end
+            if tostring(txt) ~= "" and showIndicator then
+                pcall(function() textloadLabel.Visible = true end)
+            end
         end
         loadingObj.SetTextLoad = setTextLoad
         window.SetTextLoad = setTextLoad
         task.spawn(function()
+            if myToken ~= loadingToken then return end
             local fadeIn = TweenService:Create(loadingFrame, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.25})
             fadeIn:Play()
             fadeIn.Completed:Wait()
+            if myToken ~= loadingToken then return end
+            if not loadingFrame.Parent then return end
             local titleIn = TweenService:Create(titleLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
             local strokeIn = TweenService:Create(titleStroke, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 0.3})
             titleIn:Play()
             strokeIn:Play()
             titleIn.Completed:Wait()
+            if myToken ~= loadingToken then return end
+            if not loadingFrame.Parent then return end
             if showIndicator then
                 local textIn = TweenService:Create(textloadLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
                 local trackIn = TweenService:Create(indicatorTrack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0})
@@ -3760,9 +3775,13 @@ function library:window(options)
                 trackIn:Play()
                 fillIn:Play()
                 fillIn.Completed:Wait()
-                local startTick = tick()
+                if myToken ~= loadingToken then return end
+                if not loadingFrame.Parent then return end
+                local startTick = os.clock()
                 while true do
-                    local elapsed = tick() - startTick
+                    if myToken ~= loadingToken then return end
+                    if not loadingFrame.Parent then return end
+                    local elapsed = os.clock() - startTick
                     local tp = elapsed / loadDuration
                     if tp >= 1 then
                         indicatorFill.Size = UDim2.new(1, 0, 1, 0)
@@ -3781,38 +3800,18 @@ function library:window(options)
                     indicatorFill.Size = UDim2.new(prog, 0, 1, 0)
                     task.wait(0.03)
                 end
+                task.wait(0.2)
             else
                 task.wait(0.3)
             end
+            if myToken ~= loadingToken then return end
+            if not loadingFrame.Parent then return end
             local mainShown = false
             local conn = nil
-            conn = loadingFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
-                if not mainShown and loadingFrame.BackgroundTransparency >= 0.9 then
-                    mainShown = true
-                    if conn then conn:Disconnect() end
-                    MainUI.Visible = true
-                    MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
-                    MainUI.GroupTransparency = 1
-                    showMainUI()
-                    if intagAtStart then
-                        intagVisible = true
-                        intag.Visible = true
-                        intag.Position = UDim2.new(0.5, 0, 0, -50)
-                        TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
-                    end
-                end
-            end)
-            local fadeInfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-            TweenService:Create(loadingFrame, fadeInfo, {BackgroundTransparency = 1}):Play()
-            TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1}):Play()
-            TweenService:Create(titleStroke, fadeInfo, {Transparency = 1}):Play()
-            if showIndicator then
-                TweenService:Create(textloadLabel, fadeInfo, {TextTransparency = 1}):Play()
-                TweenService:Create(indicatorTrack, fadeInfo, {BackgroundTransparency = 1}):Play()
-                TweenService:Create(indicatorFill, fadeInfo, {BackgroundTransparency = 1}):Play()
-            end
-            task.wait(0.65)
-            if not mainShown then
+            local function showOnce()
+                if mainShown then return end
+                mainShown = true
+                if conn then conn:Disconnect() end
                 MainUI.Visible = true
                 MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
                 MainUI.GroupTransparency = 1
@@ -3823,8 +3822,38 @@ function library:window(options)
                     intag.Position = UDim2.new(0.5, 0, 0, -50)
                     TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
                 end
+                task.delay(0.08, function()
+                    if loadingFrame.Parent then loadingFrame.Visible = false end
+                end)
             end
-            loadingFrame:Destroy()
+            conn = loadingFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+                if not mainShown and loadingFrame.BackgroundTransparency >= 0.9 then
+                    showOnce()
+                end
+            end)
+            local fadeInfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            local fadeBg = TweenService:Create(loadingFrame, fadeInfo, {BackgroundTransparency = 1})
+            local fadeTitle = TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1})
+            local fadeStroke = TweenService:Create(titleStroke, fadeInfo, {Transparency = 1})
+            local fadeText, fadeTrack, fadeFill
+            if showIndicator then
+                fadeText = TweenService:Create(textloadLabel, fadeInfo, {TextTransparency = 1})
+                fadeTrack = TweenService:Create(indicatorTrack, fadeInfo, {BackgroundTransparency = 1})
+                fadeFill = TweenService:Create(indicatorFill, fadeInfo, {BackgroundTransparency = 1})
+            end
+            fadeBg:Play()
+            fadeTitle:Play()
+            fadeStroke:Play()
+            if showIndicator then fadeText:Play() fadeTrack:Play() fadeFill:Play() end
+            fadeBg.Completed:Wait()
+            if myToken ~= loadingToken then
+                if conn then conn:Disconnect() end
+                return
+            end
+            if not mainShown then showOnce() end
+            if conn then conn:Disconnect() end
+            if loadingFrame.Parent then loadingFrame:Destroy() end
+            if myToken == loadingToken then window.SetTextLoad = function() end end
         end)
         return loadingObj
     end
