@@ -1998,6 +1998,16 @@ function library:window(options)
                 updateToggle()
             end
             if library._loadedFlags[flag] then updateToggle() end
+            local toggleObj = {}
+            function toggleObj:SetValue(newVal)
+                state = newVal and true or false
+                updateToggle()
+            end
+            function toggleObj:GetValue()
+                return state
+            end
+            toggleObj.Frame = tglFrame
+            return toggleObj
         end
 
         function methods:AddDropdown(ddOptions)
@@ -2272,6 +2282,21 @@ function library:window(options)
             top.MouseButton1Click:Connect(function()
                 if expanded then closePanel() else openPanel() end
             end)
+            local dropdownObj = {}
+            function dropdownObj:SetValue(newVal)
+                if type(newVal) == "table" then
+                    selected = newVal
+                else
+                    selected = {newVal}
+                end
+                refreshOptionVisuals()
+                refreshSelected()
+            end
+            function dropdownObj:GetValue()
+                if isMulti then return selected else return selected[1] or "" end
+            end
+            dropdownObj.Frame = ddFrame
+            return dropdownObj
         end
 
         function methods:AddSlider(sldOptions)
@@ -2388,6 +2413,15 @@ function library:window(options)
                 applyValue(newVal)
             end
             callback(default)
+            local sliderObj = {}
+            function sliderObj:SetValue(newVal)
+                applyValue(newVal)
+            end
+            function sliderObj:GetValue()
+                return currentVal
+            end
+            sliderObj.Frame = sldFrame
+            return sliderObj
         end
 
         function methods:AddParagraph(pOptions)
@@ -2911,6 +2945,19 @@ function library:window(options)
                 callback(currentKey)
             end
             if library._loadedFlags[flag] then callback(currentKey) end
+            local keybindObj = {}
+            function keybindObj:SetValue(newVal)
+                if typeof(newVal) == "EnumItem" then newVal = newVal.Name end
+                currentKey = tostring(newVal)
+                bindBox.Text = currentKey
+                onFlagChanged(flag, currentKey)
+                callback(currentKey)
+            end
+            function keybindObj:GetValue()
+                return currentKey
+            end
+            keybindObj.Frame = kbFrame
+            return keybindObj
         end
 
         function methods:AddInput(inpOptions)
@@ -2971,8 +3018,18 @@ function library:window(options)
                 callback(textBox.Text)
             end
             if library._loadedFlags[flag] then callback(default) end
-
-            return textBox
+            local inputObj = {}
+            function inputObj:SetValue(newVal)
+                textBox.Text = tostring(newVal or "")
+                onFlagChanged(flag, textBox.Text)
+                callback(textBox.Text)
+            end
+            function inputObj:GetValue()
+                return textBox.Text
+            end
+            inputObj.Frame = inpFrame
+            inputObj.TextBox = textBox
+            return inputObj
         end
 
         function methods:AddColorpicker(cpOptions)
@@ -3043,6 +3100,7 @@ function library:window(options)
             sfPad.PaddingTop = UDim.new(0, 4)
 
             local expanded = false
+            local rgbControls = {}
 
             local function updateColor()
                 local newColor = Color3.fromRGB(currentR, currentG, currentB)
@@ -3083,6 +3141,7 @@ function library:window(options)
                 fill.Size = UDim2.new(defaultVal / 255, 0, 1, 0)
                 fill.BackgroundColor3 = currentTheme.Accent
                 Instance.new("UICorner", fill)
+                rgbControls[colorName] = {Fill = fill, Label = valLabel}
 
                 local sliderBtn = Instance.new("TextButton", lane)
                 sliderBtn.Size = UDim2.new(1, 0, 3, 0)
@@ -3137,11 +3196,45 @@ function library:window(options)
                     currentG = math.round(nc.G * 255)
                     currentB = math.round(nc.B * 255)
                     box.BackgroundColor3 = nc
+                    if rgbControls.R then rgbControls.R.Fill.Size = UDim2.new(currentR / 255, 0, 1, 0) rgbControls.R.Label.Text = tostring(currentR) end
+                    if rgbControls.G then rgbControls.G.Fill.Size = UDim2.new(currentG / 255, 0, 1, 0) rgbControls.G.Label.Text = tostring(currentG) end
+                    if rgbControls.B then rgbControls.B.Fill.Size = UDim2.new(currentB / 255, 0, 1, 0) rgbControls.B.Label.Text = tostring(currentB) end
                     onFlagChanged(flag, nc)
                     callback(nc)
                 end
             end
             if library._loadedFlags[flag] then callback(default) end
+            local colorObj = {}
+            function colorObj:SetValue(newVal)
+                local nc = newVal
+                if type(newVal) == "table" then
+                    if newVal.r then
+                        if newVal.r > 1 or newVal.g > 1 or newVal.b > 1 then
+                            nc = Color3.fromRGB(newVal.r, newVal.g, newVal.b)
+                        else
+                            nc = Color3.new(newVal.r, newVal.g, newVal.b)
+                        end
+                    elseif newVal[1] then
+                        nc = Color3.fromRGB(newVal[1], newVal[2], newVal[3])
+                    end
+                end
+                if typeof(nc) == "Color3" then
+                    currentR = math.round(nc.R * 255)
+                    currentG = math.round(nc.G * 255)
+                    currentB = math.round(nc.B * 255)
+                    box.BackgroundColor3 = nc
+                    if rgbControls.R then rgbControls.R.Fill.Size = UDim2.new(currentR / 255, 0, 1, 0) rgbControls.R.Label.Text = tostring(currentR) end
+                    if rgbControls.G then rgbControls.G.Fill.Size = UDim2.new(currentG / 255, 0, 1, 0) rgbControls.G.Label.Text = tostring(currentG) end
+                    if rgbControls.B then rgbControls.B.Fill.Size = UDim2.new(currentB / 255, 0, 1, 0) rgbControls.B.Label.Text = tostring(currentB) end
+                    onFlagChanged(flag, nc)
+                    callback(nc)
+                end
+            end
+            function colorObj:GetValue()
+                return Color3.fromRGB(currentR, currentG, currentB)
+            end
+            colorObj.Frame = cpFrame
+            return colorObj
         end
 
         function methods:AddTabbox()
