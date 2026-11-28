@@ -1377,31 +1377,35 @@ function library:window(options)
                 end
                 local rowData = {Row = groupRow, Left = leftContainer, Right = rightContainer, Line = middleLine, left = false, right = false, leftHasSection = false, rightHasSection = false, leftHasContent = false, rightHasContent = false}
                 local function updateGroupLine()
-                    local hide = false
-                    if rowData.leftHasSection and rowData.rightHasSection then
-                        hide = true
-                    elseif rowData.leftHasSection and not rowData.rightHasContent then
-                        hide = true
-                    elseif rowData.rightHasSection and not rowData.leftHasContent then
-                        hide = true
-                    end
+                    local onlyOneSide = (rowData.leftHasContent and not rowData.rightHasContent) or (rowData.rightHasContent and not rowData.leftHasContent)
+                    local hide = onlyOneSide
                     rowData.Line.Visible = (not hide) and useStrokeUi
                 end
                 leftContainer.ChildAdded:Connect(function(child)
                     if child:IsA("GuiObject") then
                         rowData.leftHasContent = true
-                        if child.Name:match("Section$") then
-                            rowData.leftHasSection = true
+                        local function checkLeftSection()
+                            if child.Name:match("Section$") then
+                                rowData.leftHasSection = true
+                                updateGroupLine()
+                            end
                         end
+                        checkLeftSection()
+                        child:GetPropertyChangedSignal("Name"):Connect(checkLeftSection)
                         updateGroupLine()
                     end
                 end)
                 rightContainer.ChildAdded:Connect(function(child)
                     if child:IsA("GuiObject") then
                         rowData.rightHasContent = true
-                        if child.Name:match("Section$") then
-                            rowData.rightHasSection = true
+                        local function checkRightSection()
+                            if child.Name:match("Section$") then
+                                rowData.rightHasSection = true
+                                updateGroupLine()
+                            end
                         end
+                        checkRightSection()
+                        child:GetPropertyChangedSignal("Name"):Connect(checkRightSection)
                         updateGroupLine()
                     end
                 end)
@@ -3141,6 +3145,199 @@ function library:window(options)
 
         table.insert(window.Tabs, tabObj)
         return tabObj
+    end
+
+    function window:AddLoadingScreen(opts)
+        opts = opts or {}
+        local loadTitle = opts.title
+        if loadTitle == nil or loadTitle == "" then loadTitle = "fire ui" end
+        local loadText = opts.textload
+        if loadText == nil then loadText = opts.TextLoad end
+        if loadText == nil then loadText = "" end
+        local showIndicator = opts.indicatorload
+        if showIndicator == nil then showIndicator = opts.IndicatorLoad end
+        if showIndicator == nil then showIndicator = true end
+        local loadDuration = opts.duration or opts.Duration or 5
+        if type(loadDuration) ~= "number" or loadDuration <= 0 then loadDuration = 5 end
+        MainUI.Visible = false
+        MainUI.GroupTransparency = 1
+        MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+        ToggleUI.Visible = false
+        intagVisible = false
+        intag.Visible = false
+        intag.Position = UDim2.new(0.5, 0, 0, -50)
+        local loadingFrame = Instance.new("Frame", ScreenGui)
+        loadingFrame.Name = "LoadingScreen"
+        loadingFrame.Size = UDim2.new(0, 2000, 0, 2000)
+        loadingFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+        loadingFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+        loadingFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        loadingFrame.BackgroundTransparency = 1
+        loadingFrame.BorderSizePixel = 0
+        loadingFrame.ZIndex = 100
+        loadingFrame.ClipsDescendants = false
+        local centerHolder = Instance.new("Frame", loadingFrame)
+        centerHolder.Name = "Center"
+        centerHolder.Size = UDim2.new(0, 0, 0, 0)
+        centerHolder.AutomaticSize = Enum.AutomaticSize.XY
+        centerHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+        centerHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+        centerHolder.BackgroundTransparency = 1
+        centerHolder.BorderSizePixel = 0
+        centerHolder.ZIndex = 101
+        local centerLayout = Instance.new("UIListLayout", centerHolder)
+        centerLayout.FillDirection = Enum.FillDirection.Vertical
+        centerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        centerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+        centerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        centerLayout.Padding = UDim.new(0, 10)
+        local titleLabel = Instance.new("TextLabel", centerHolder)
+        titleLabel.Name = "LoadTitle"
+        titleLabel.Size = UDim2.new(0, 0, 0, 0)
+        titleLabel.AutomaticSize = Enum.AutomaticSize.XY
+        titleLabel.BackgroundTransparency = 1
+        titleLabel.Text = loadTitle
+        titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        titleLabel.Font = Enum.Font.GothamBold
+        titleLabel.TextSize = 34
+        titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+        titleLabel.TextYAlignment = Enum.TextYAlignment.Center
+        titleLabel.TextTransparency = 1
+        titleLabel.LayoutOrder = 1
+        titleLabel.ZIndex = 101
+        local titleGradient = Instance.new("UIGradient", titleLabel)
+        titleGradient.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(1, currentTheme.Accent)})
+        titleGradient.Rotation = 0
+        local titleStroke = Instance.new("UIStroke", titleLabel)
+        titleStroke.Color = currentTheme.Accent
+        titleStroke.Thickness = 1
+        titleStroke.Transparency = 1
+        local textloadLabel = Instance.new("TextLabel", centerHolder)
+        textloadLabel.Name = "TextLoad"
+        textloadLabel.Size = UDim2.new(0, 0, 0, 0)
+        textloadLabel.AutomaticSize = Enum.AutomaticSize.XY
+        textloadLabel.BackgroundTransparency = 1
+        textloadLabel.Text = loadText
+        textloadLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+        textloadLabel.Font = Enum.Font.GothamMedium
+        textloadLabel.TextSize = 13
+        textloadLabel.TextXAlignment = Enum.TextXAlignment.Center
+        textloadLabel.TextYAlignment = Enum.TextYAlignment.Center
+        textloadLabel.TextTransparency = 1
+        textloadLabel.LayoutOrder = 2
+        textloadLabel.ZIndex = 101
+        textloadLabel.Visible = showIndicator
+        local indicatorTrack = Instance.new("Frame", centerHolder)
+        indicatorTrack.Name = "IndicatorTrack"
+        indicatorTrack.Size = UDim2.new(0, 250, 0, 6)
+        indicatorTrack.BackgroundColor3 = currentTheme.SectionBG
+        indicatorTrack.BackgroundTransparency = 1
+        indicatorTrack.BorderSizePixel = 0
+        indicatorTrack.LayoutOrder = 3
+        indicatorTrack.ZIndex = 101
+        indicatorTrack.Visible = showIndicator
+        Instance.new("UICorner", indicatorTrack).CornerRadius = UDim.new(0, 3)
+        local indicatorFill = Instance.new("Frame", indicatorTrack)
+        indicatorFill.Name = "IndicatorFill"
+        indicatorFill.Size = UDim2.new(0, 0, 1, 0)
+        indicatorFill.BackgroundColor3 = currentTheme.Accent
+        indicatorFill.BackgroundTransparency = 1
+        indicatorFill.BorderSizePixel = 0
+        indicatorFill.ZIndex = 102
+        Instance.new("UICorner", indicatorFill).CornerRadius = UDim.new(0, 3)
+        local loadingObj = {}
+        local function setTextLoad(a, b)
+            local txt = b ~= nil and b or a
+            if type(txt) == "table" then return end
+            textloadLabel.Text = tostring(txt)
+            if tostring(txt) ~= "" then textloadLabel.Visible = true end
+        end
+        loadingObj.SetTextLoad = setTextLoad
+        window.SetTextLoad = setTextLoad
+        task.spawn(function()
+            local fadeIn = TweenService:Create(loadingFrame, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.75})
+            fadeIn:Play()
+            fadeIn.Completed:Wait()
+            local titleIn = TweenService:Create(titleLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
+            local strokeIn = TweenService:Create(titleStroke, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 0.3})
+            titleIn:Play()
+            strokeIn:Play()
+            titleIn.Completed:Wait()
+            if showIndicator then
+                local textIn = TweenService:Create(textloadLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
+                local trackIn = TweenService:Create(indicatorTrack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0})
+                local fillIn = TweenService:Create(indicatorFill, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0})
+                textIn:Play()
+                trackIn:Play()
+                fillIn:Play()
+                fillIn.Completed:Wait()
+                local startTick = tick()
+                while true do
+                    local elapsed = tick() - startTick
+                    local tp = elapsed / loadDuration
+                    if tp >= 1 then
+                        indicatorFill.Size = UDim2.new(1, 0, 1, 0)
+                        break
+                    end
+                    local prog = 0
+                    if tp < 0.3 then
+                        local p = tp / 0.3
+                        prog = 0.70 * (1 - (1 - p) * (1 - p))
+                    elseif tp < 0.8 then
+                        local p = (tp - 0.3) / 0.5
+                        prog = 0.70 + 0.29 * p
+                    else
+                        prog = 0.99
+                    end
+                    indicatorFill.Size = UDim2.new(prog, 0, 1, 0)
+                    task.wait(0.03)
+                end
+            else
+                task.wait(0.3)
+            end
+            local mainShown = false
+            local conn = nil
+            conn = loadingFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+                if not mainShown and loadingFrame.BackgroundTransparency >= 0.9 then
+                    mainShown = true
+                    if conn then conn:Disconnect() end
+                    MainUI.Visible = true
+                    MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+                    MainUI.GroupTransparency = 1
+                    showMainUI()
+                    if intagAtStart then
+                        intagVisible = true
+                        intag.Visible = true
+                        intag.Position = UDim2.new(0.5, 0, 0, -50)
+                        TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                    end
+                end
+            end)
+            local fadeInfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            TweenService:Create(loadingFrame, fadeInfo, {BackgroundTransparency = 1}):Play()
+            TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1}):Play()
+            TweenService:Create(titleStroke, fadeInfo, {Transparency = 1}):Play()
+            if showIndicator then
+                TweenService:Create(textloadLabel, fadeInfo, {TextTransparency = 1}):Play()
+                TweenService:Create(indicatorTrack, fadeInfo, {BackgroundTransparency = 1}):Play()
+                TweenService:Create(indicatorFill, fadeInfo, {BackgroundTransparency = 1}):Play()
+            end
+            task.wait(0.65)
+            if not mainShown then
+                MainUI.Visible = true
+                MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+                MainUI.GroupTransparency = 1
+                showMainUI()
+                if intagAtStart and not intagVisible then
+                    intagVisible = true
+                    intag.Visible = true
+                    intag.Position = UDim2.new(0.5, 0, 0, -50)
+                    TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                end
+            end
+            loadingFrame:Destroy()
+        end)
+        return loadingObj
     end
 
     return window
