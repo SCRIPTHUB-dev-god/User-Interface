@@ -482,7 +482,6 @@ function library:window(options)
     ToggleStroke.Thickness = 2
 
     local loadingScreenUsed = false
-    local loadingToken = 0
 
     local function showMainUI()
         MainUI.Visible = true
@@ -1316,33 +1315,10 @@ function library:window(options)
                 groupRow.BorderSizePixel = 0
                 groupRow.ClipsDescendants = false
                 do
-                    if isTabLevel then
-                        groupRow.Size = UDim2.new(1, 0, 1, -12)
-                    else
-                        local function getH2()
-                            if tabScroll then
-                                local hh = tabScroll.AbsoluteSize.Y
-                                if hh and hh > 0 then return math.max(100, hh - 12) end
-                            end
-                            return 350
-                        end
-                        groupRow.Size = UDim2.new(1, 0, 0, getH2())
-                        if tabScroll then
-                            tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-                                local nh = tabScroll.AbsoluteSize.Y
-                                if nh and nh > 0 then
-                                    groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
-                                end
-                            end)
-                        end
-                    end
-                end
-                        return 26
-                    end
                     local function getH()
                         if tabScroll then
                             local hh = tabScroll.AbsoluteSize.Y
-                            if hh and hh > 0 then return math.max(100, hh - getPad()) end
+                            if hh and hh > 0 then return math.max(100, hh - 12) end
                         end
                         return 350
                     end
@@ -1351,7 +1327,7 @@ function library:window(options)
                         tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
                             local nh = tabScroll.AbsoluteSize.Y
                             if nh and nh > 0 then
-                                groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - getPad()))
+                                groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
                             end
                         end)
                     end
@@ -1400,19 +1376,19 @@ function library:window(options)
                     middleLine.BorderSizePixel = 0
                     middleLine.Visible = useStrokeUi
                     middleLine.ZIndex = 10
-                    local function syncMiddleLine()
+                    local function syncMiddleLineTopOnly()
                         if tabScroll then
-                            middleLine.Position = UDim2.new(0.5, -0.5, tabScroll.Position.Y.Scale, tabScroll.Position.Y.Offset + 12)
-                            middleLine.Size = UDim2.new(0, 1, tabScroll.Size.Y.Scale, tabScroll.Size.Y.Offset - 24)
+                            middleLine.Position = UDim2.new(0.5, -0.5, tabScroll.Position.Y.Scale, tabScroll.Position.Y.Offset)
+                            middleLine.Size = UDim2.new(0, 1, 1 - tabScroll.Position.Y.Scale, -12 - tabScroll.Position.Y.Offset)
                         else
                             middleLine.Position = UDim2.new(0.5, -0.5, 0, 12)
                             middleLine.Size = UDim2.new(0, 1, 1, -24)
                         end
                     end
-                    syncMiddleLine()
+                    syncMiddleLineTopOnly()
                     if tabScroll then
-                        tabScroll:GetPropertyChangedSignal("Position"):Connect(syncMiddleLine)
-                        tabScroll:GetPropertyChangedSignal("Size"):Connect(syncMiddleLine)
+                        tabScroll:GetPropertyChangedSignal("Position"):Connect(syncMiddleLineTopOnly)
+                        tabScroll:GetPropertyChangedSignal("Size"):Connect(syncMiddleLineTopOnly)
                     end
                 else
                     middleLine = Instance.new("Frame", groupRow)
@@ -3571,71 +3547,6 @@ function library:window(options)
         return tabObj
     end
 
-    function window:AddFloatLabel(flOptions)
-        flOptions = flOptions or {}
-        local flText = flOptions.text or flOptions.Text or ""
-        local floatLabel = Instance.new("CanvasGroup", ScreenGui)
-        floatLabel.Name = "FloatLabel"
-        floatLabel.Size = UDim2.new(0, 0, 0, 36)
-        floatLabel.AutomaticSize = Enum.AutomaticSize.X
-        floatLabel.AnchorPoint = Vector2.new(0, 0)
-        floatLabel.BackgroundColor3 = currentTheme.MainBG
-        floatLabel.BackgroundTransparency = bgTrans
-        floatLabel.BorderSizePixel = 0
-        floatLabel.ZIndex = 1
-        floatLabel.Visible = true
-        local function syncFloatPos()
-            local basePos = savedTogglePos
-            floatLabel.Position = UDim2.new(basePos.X.Scale, basePos.X.Offset, basePos.Y.Scale, basePos.Y.Offset + 44)
-        end
-        syncFloatPos()
-        Instance.new("UICorner", floatLabel).CornerRadius = UDim.new(0, 8)
-        local flStroke = createStroke(floatLabel)
-        flStroke.Color = currentTheme.Stroke
-        flStroke.Thickness = 2
-        local flPad = Instance.new("UIPadding", floatLabel)
-        flPad.PaddingLeft = UDim.new(0, 10)
-        flPad.PaddingRight = UDim.new(0, 10)
-        flPad.PaddingTop = UDim.new(0, 0)
-        flPad.PaddingBottom = UDim.new(0, 0)
-        local flLabel = Instance.new("TextLabel", floatLabel)
-        flLabel.Name = "FloatText"
-        flLabel.Size = UDim2.new(0, 0, 1, 0)
-        flLabel.AutomaticSize = Enum.AutomaticSize.X
-        flLabel.BackgroundTransparency = 1
-        flLabel.Text = tostring(flText)
-        flLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-        flLabel.Font = Enum.Font.GothamMedium
-        flLabel.TextSize = 12
-        flLabel.TextXAlignment = Enum.TextXAlignment.Left
-        flLabel.TextYAlignment = Enum.TextYAlignment.Center
-        ToggleUI:GetPropertyChangedSignal("Position"):Connect(function()
-            local tp = ToggleUI.Position
-            if tp.X.Scale >= -0.1 then
-                floatLabel.Position = UDim2.new(tp.X.Scale, tp.X.Offset, tp.Y.Scale, tp.Y.Offset + 44)
-                savedTogglePos = tp
-            end
-        end)
-        local floatObj = {}
-        floatObj.Frame = floatLabel
-        function floatObj:visible(state)
-            floatLabel.Visible = state and true or false
-        end
-        function floatObj:Visible(state)
-            floatLabel.Visible = state and true or false
-        end
-        function floatObj:SetVisible(state)
-            floatLabel.Visible = state and true or false
-        end
-        function floatObj:SetText(newText)
-            flLabel.Text = tostring(newText or "")
-        end
-        function floatObj:SetTextColor(c)
-            if typeof(c) == "Color3" then flLabel.TextColor3 = c end
-        end
-        return floatObj
-    end
-
     function window:AddLoadingScreen(opts)
         loadingScreenUsed = true
         opts = opts or {}
@@ -3649,10 +3560,6 @@ function library:window(options)
         if showIndicator == nil then showIndicator = true end
         local loadDuration = opts.duration or opts.Duration or 5
         if type(loadDuration) ~= "number" or loadDuration <= 0 then loadDuration = 5 end
-        local oldLoading = ScreenGui:FindFirstChild("LoadingScreen")
-        if oldLoading then pcall(function() oldLoading:Destroy() end) end
-        loadingToken = loadingToken + 1
-        local myToken = loadingToken
         MainUI.Visible = false
         MainUI.GroupTransparency = 1
         MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
@@ -3741,32 +3648,22 @@ function library:window(options)
         Instance.new("UICorner", indicatorFill).CornerRadius = UDim.new(0, 3)
         local loadingObj = {}
         local function setTextLoad(a, b)
-            if myToken ~= loadingToken then return end
-            if not textloadLabel or not textloadLabel.Parent then return end
             local txt = b ~= nil and b or a
             if type(txt) == "table" then return end
-            local ok = pcall(function() textloadLabel.Text = tostring(txt) end)
-            if not ok then return end
-            if tostring(txt) ~= "" and showIndicator then
-                pcall(function() textloadLabel.Visible = true end)
-            end
+            textloadLabel.Text = tostring(txt)
+            if tostring(txt) ~= "" then textloadLabel.Visible = true end
         end
         loadingObj.SetTextLoad = setTextLoad
         window.SetTextLoad = setTextLoad
         task.spawn(function()
-            if myToken ~= loadingToken then return end
             local fadeIn = TweenService:Create(loadingFrame, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.25})
             fadeIn:Play()
             fadeIn.Completed:Wait()
-            if myToken ~= loadingToken then return end
-            if not loadingFrame.Parent then return end
             local titleIn = TweenService:Create(titleLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
             local strokeIn = TweenService:Create(titleStroke, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transparency = 0.3})
             titleIn:Play()
             strokeIn:Play()
             titleIn.Completed:Wait()
-            if myToken ~= loadingToken then return end
-            if not loadingFrame.Parent then return end
             if showIndicator then
                 local textIn = TweenService:Create(textloadLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
                 local trackIn = TweenService:Create(indicatorTrack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0})
@@ -3775,13 +3672,9 @@ function library:window(options)
                 trackIn:Play()
                 fillIn:Play()
                 fillIn.Completed:Wait()
-                if myToken ~= loadingToken then return end
-                if not loadingFrame.Parent then return end
-                local startTick = os.clock()
+                local startTick = tick()
                 while true do
-                    if myToken ~= loadingToken then return end
-                    if not loadingFrame.Parent then return end
-                    local elapsed = os.clock() - startTick
+                    local elapsed = tick() - startTick
                     local tp = elapsed / loadDuration
                     if tp >= 1 then
                         indicatorFill.Size = UDim2.new(1, 0, 1, 0)
@@ -3800,18 +3693,38 @@ function library:window(options)
                     indicatorFill.Size = UDim2.new(prog, 0, 1, 0)
                     task.wait(0.03)
                 end
-                task.wait(0.2)
             else
                 task.wait(0.3)
             end
-            if myToken ~= loadingToken then return end
-            if not loadingFrame.Parent then return end
             local mainShown = false
             local conn = nil
-            local function showOnce()
-                if mainShown then return end
-                mainShown = true
-                if conn then conn:Disconnect() end
+            conn = loadingFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+                if not mainShown and loadingFrame.BackgroundTransparency >= 0.9 then
+                    mainShown = true
+                    if conn then conn:Disconnect() end
+                    MainUI.Visible = true
+                    MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+                    MainUI.GroupTransparency = 1
+                    showMainUI()
+                    if intagAtStart then
+                        intagVisible = true
+                        intag.Visible = true
+                        intag.Position = UDim2.new(0.5, 0, 0, -50)
+                        TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                    end
+                end
+            end)
+            local fadeInfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            TweenService:Create(loadingFrame, fadeInfo, {BackgroundTransparency = 1}):Play()
+            TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1}):Play()
+            TweenService:Create(titleStroke, fadeInfo, {Transparency = 1}):Play()
+            if showIndicator then
+                TweenService:Create(textloadLabel, fadeInfo, {TextTransparency = 1}):Play()
+                TweenService:Create(indicatorTrack, fadeInfo, {BackgroundTransparency = 1}):Play()
+                TweenService:Create(indicatorFill, fadeInfo, {BackgroundTransparency = 1}):Play()
+            end
+            task.wait(0.65)
+            if not mainShown then
                 MainUI.Visible = true
                 MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
                 MainUI.GroupTransparency = 1
@@ -3822,38 +3735,8 @@ function library:window(options)
                     intag.Position = UDim2.new(0.5, 0, 0, -50)
                     TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
                 end
-                task.delay(0.08, function()
-                    if loadingFrame.Parent then loadingFrame.Visible = false end
-                end)
             end
-            conn = loadingFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
-                if not mainShown and loadingFrame.BackgroundTransparency >= 0.9 then
-                    showOnce()
-                end
-            end)
-            local fadeInfo = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-            local fadeBg = TweenService:Create(loadingFrame, fadeInfo, {BackgroundTransparency = 1})
-            local fadeTitle = TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1})
-            local fadeStroke = TweenService:Create(titleStroke, fadeInfo, {Transparency = 1})
-            local fadeText, fadeTrack, fadeFill
-            if showIndicator then
-                fadeText = TweenService:Create(textloadLabel, fadeInfo, {TextTransparency = 1})
-                fadeTrack = TweenService:Create(indicatorTrack, fadeInfo, {BackgroundTransparency = 1})
-                fadeFill = TweenService:Create(indicatorFill, fadeInfo, {BackgroundTransparency = 1})
-            end
-            fadeBg:Play()
-            fadeTitle:Play()
-            fadeStroke:Play()
-            if showIndicator then fadeText:Play() fadeTrack:Play() fadeFill:Play() end
-            fadeBg.Completed:Wait()
-            if myToken ~= loadingToken then
-                if conn then conn:Disconnect() end
-                return
-            end
-            if not mainShown then showOnce() end
-            if conn then conn:Disconnect() end
-            if loadingFrame.Parent then loadingFrame:Destroy() end
-            if myToken == loadingToken then window.SetTextLoad = function() end end
+            loadingFrame:Destroy()
         end)
         return loadingObj
     end
