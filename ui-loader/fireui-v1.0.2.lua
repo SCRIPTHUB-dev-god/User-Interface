@@ -1461,7 +1461,7 @@ function library:window(options)
             sectionBox.BackgroundColor3 = currentTheme.SectionBG
             sectionBox.BackgroundTransparency = bgTrans
             sectionBox.BorderSizePixel = 0
-            sectionBox.ClipsDescendants = true
+            sectionBox.ClipsDescendants = false
             sectionBox.Size = UDim2.new(1, 0, 0, 0)
             sectionBox.AutomaticSize = Enum.AutomaticSize.Y
             Instance.new("UICorner", sectionBox).CornerRadius = UDim.new(0, 6)
@@ -1514,13 +1514,13 @@ function library:window(options)
             content.AutomaticSize = opened and Enum.AutomaticSize.Y or Enum.AutomaticSize.None
             content.BackgroundTransparency = 1
             content.LayoutOrder = 2
-            content.ClipsDescendants = true
+            content.ClipsDescendants = false
             content.Visible = opened
             local cPad = Instance.new("UIPadding", content)
             cPad.PaddingLeft = UDim.new(0, 6)
             cPad.PaddingRight = UDim.new(0, 6)
             cPad.PaddingTop = UDim.new(0, 2)
-            cPad.PaddingBottom = UDim.new(0, 6)
+            cPad.PaddingBottom = UDim.new(0, 12)
             local cLayout = Instance.new("UIListLayout", content)
             cLayout.SortOrder = Enum.SortOrder.LayoutOrder
             cLayout.Padding = UDim.new(0, 6)
@@ -2493,6 +2493,7 @@ function library:window(options)
             local function measure(lines, text)
                 local lineH = TextService:GetTextSize("A", 12, Enum.Font.Code, Vector2.new(1000, 1000)).Y
                 if lineH <= 0 then lineH = 15 end
+                lineH = math.ceil(lineH) + 1
                 local maxW = 0
                 for _, line in ipairs(lines) do
                     local w = TextService:GetTextSize(line ~= "" and line or " ", 12, Enum.Font.Code, Vector2.new(10000, 1000)).X
@@ -2573,7 +2574,7 @@ function library:window(options)
             local visibleH0 = math.min(totalH0, maxLines * lineH0)
             local body = Instance.new("Frame", codeFrame)
             body.Name = "Body"
-            body.Size = UDim2.new(1, 0, 0, visibleH0 + 16)
+            body.Size = UDim2.new(1, 0, 0, visibleH0 + 20)
             body.BackgroundTransparency = 1
             body.BorderSizePixel = 0
             body.ClipsDescendants = true
@@ -2650,7 +2651,7 @@ function library:window(options)
                 local lines = splitLines(content)
                 local maxW, totalH, lineH, numW = measure(lines, content)
                 local visibleH = math.min(totalH, maxLines * lineH)
-                body.Size = UDim2.new(1, 0, 0, visibleH + 16)
+                body.Size = UDim2.new(1, 0, 0, visibleH + 20)
                 numLabel.Text = buildNumbers(lines)
                 numLabel.Size = UDim2.new(0, numW, 0, totalH)
                 numScroll.Size = UDim2.new(0, numW, 1, 0)
@@ -3308,7 +3309,7 @@ function library:window(options)
             sectionBox.BackgroundColor3 = currentTheme.SectionBG
             sectionBox.BackgroundTransparency = bgTrans
             sectionBox.BorderSizePixel = 0
-            sectionBox.ClipsDescendants = true
+            sectionBox.ClipsDescendants = false
             sectionBox.Size = UDim2.new(1, 0, 0, 0)
             sectionBox.AutomaticSize = Enum.AutomaticSize.Y
 
@@ -3369,14 +3370,14 @@ function library:window(options)
             content.AutomaticSize = opened and Enum.AutomaticSize.Y or Enum.AutomaticSize.None
             content.BackgroundTransparency = 1
             content.LayoutOrder = 2
-            content.ClipsDescendants = true
+            content.ClipsDescendants = false
             content.Visible = opened
 
             local cPad = Instance.new("UIPadding", content)
             cPad.PaddingLeft = UDim.new(0, 6)
             cPad.PaddingRight = UDim.new(0, 6)
             cPad.PaddingTop = UDim.new(0, 2)
-            cPad.PaddingBottom = UDim.new(0, 6)
+            cPad.PaddingBottom = UDim.new(0, 12)
 
             local cLayout = Instance.new("UIListLayout", content)
             cLayout.SortOrder = Enum.SortOrder.LayoutOrder
