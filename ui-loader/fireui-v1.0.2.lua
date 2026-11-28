@@ -14,6 +14,7 @@ local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 
 for _, oldName in ipairs({"PremiumMobileGui", "PremiumHub", "Fire_ui", "Fireui"}) do
     local oldGui = PlayerGui:FindFirstChild(oldName)
@@ -339,9 +340,13 @@ function library:window(options)
     if currentTheme.StrokeUi ~= nil then useStrokeUi = currentTheme.StrokeUi end
     if options.StrokeUi ~= nil then useStrokeUi = options.StrokeUi end
     if options.StrokeEnabled ~= nil then useStrokeUi = options.StrokeEnabled end
-    local infoTagAtStart = options.infoTag
+    local infoTagAtStart = options.infotag
+    if infoTagAtStart == nil then infoTagAtStart = options.infoTag end
     if infoTagAtStart == nil then infoTagAtStart = options.Intag end
     if infoTagAtStart == nil then infoTagAtStart = false end
+    local useBlur = options.blur
+    if useBlur == nil then useBlur = options.Blur end
+    if useBlur == nil then useBlur = false end
     local currentOpenDropdown = nil
     local function createStroke(parent)
         local s = Instance.new("UIStroke", parent)
@@ -482,6 +487,33 @@ function library:window(options)
     ToggleStroke.Thickness = 2
 
     local loadingScreenUsed = false
+    local blurEffect = nil
+    if useBlur then
+        blurEffect = Lighting:FindFirstChild("FireuiBlur")
+        if not blurEffect then
+            blurEffect = Instance.new("BlurEffect")
+            blurEffect.Name = "FireuiBlur"
+            blurEffect.Size = 0
+            blurEffect.Parent = Lighting
+        end
+    end
+    local function updateBlur()
+        if not useBlur or not blurEffect then
+            return
+        end
+        if not MainUI.Visible then
+            blurEffect.Size = 0
+            return
+        end
+        local alpha = 1 - math.clamp(MainUI.GroupTransparency, 0, 1)
+        blurEffect.Size = alpha * 24
+    end
+    local blurConn = nil
+    if useBlur then
+        blurConn = RunService.RenderStepped:Connect(function()
+            updateBlur()
+        end)
+    end
 
     local function showMainUI()
         MainUI.Visible = true
@@ -615,19 +647,37 @@ function library:window(options)
             infoTagLabel.Text = "FPS: " .. tostring(fpsValue) .. " | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
         end
     end)
+    local function enableInfoTag()
+        if infoTagVisible then
+            return
+        end
+        infoTagVisible = true
+        infoTag.Visible = true
+        infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+        TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+    end
+    local function disableInfoTag()
+        if not infoTagVisible then
+            return
+        end
+        infoTagVisible = false
+        TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, 0, 0, -50)}):Play()
+        task.delay(0.31, function()
+            if not infoTagVisible then infoTag.Visible = false end
+        end)
+    end
     local function toggleIntag()
         if infoTagVisible then
-            infoTagVisible = false
-            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, 0, 0, -50)}):Play()
-            task.delay(0.31, function()
-                if not infoTagVisible then infoTag.Visible = false end
-            end)
+            disableInfoTag()
         else
-            infoTagVisible = true
-            infoTag.Visible = true
-            infoTag.Position = UDim2.new(0.5, 0, 0, -50)
-            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+            enableInfoTag()
         end
+    end
+    function window:EnableInfoTag()
+        enableInfoTag()
+    end
+    function window:DisableInfoTag()
+        disableInfoTag()
     end
     task.spawn(function()
         task.wait(0.08)
@@ -636,10 +686,7 @@ function library:window(options)
             showMainUI()
         end
         if infoTagAtStart then
-            infoTagVisible = true
-            infoTag.Visible = true
-            infoTag.Position = UDim2.new(0.5, 0, 0, -50)
-            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+            enableInfoTag()
         end
     end)
     local headerTitleBtn = Instance.new("TextButton", Header)
@@ -1065,6 +1112,8 @@ function library:window(options)
         local t1 = TweenService:Create(MainUI, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {GroupTransparency = 1})
         t1:Play()
         t1.Completed:Connect(function()
+            if blurConn then blurConn:Disconnect() end
+            if blurEffect then blurEffect:Destroy() end
             ScreenGui:Destroy()
         end)
     end
