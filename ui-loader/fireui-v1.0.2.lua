@@ -481,6 +481,8 @@ function library:window(options)
     ToggleStroke.Color = currentTheme.Stroke
     ToggleStroke.Thickness = 2
 
+    local loadingScreenUsed = false
+
     local function showMainUI()
         MainUI.Visible = true
         ToggleUI.Visible = true
@@ -511,12 +513,11 @@ function library:window(options)
 
     if autoshow then
         MainUI.Visible = true
-        MainUI.Position = UDim2.new(0.5, 0, 0.6, 0)
-        MainUI.GroupTransparency = 0
+        MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+        MainUI.GroupTransparency = 1
         ToggleUI.Visible = false
         ToggleUI.Position = UDim2.new(-0.5, 0, savedTogglePos.Y.Scale, savedTogglePos.Y.Offset)
         ToggleUI.GroupTransparency = 1
-        playInitSound()
     else
         MainUI.Visible = false
         MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
@@ -628,9 +629,19 @@ function library:window(options)
             TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
         end
     end
-    if intagAtStart then
-        toggleIntag()
-    end
+    task.spawn(function()
+        task.wait(0.08)
+        if loadingScreenUsed then return end
+        if autoshow then
+            showMainUI()
+        end
+        if intagAtStart then
+            intagVisible = true
+            intag.Visible = true
+            intag.Position = UDim2.new(0.5, 0, 0, -50)
+            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+        end
+    end)
     local headerTitleBtn = Instance.new("TextButton", Header)
     headerTitleBtn.Name = "HeaderTitleButton"
     headerTitleBtn.Size = UDim2.new(0, 106, 0, 32)
@@ -1303,21 +1314,23 @@ function library:window(options)
                 groupRow.BackgroundTransparency = 1
                 groupRow.BorderSizePixel = 0
                 groupRow.ClipsDescendants = false
-                if isTabLevel and tabScroll then
-                    local h = tabScroll.AbsoluteSize.Y
-                    if h and h > 0 then
-                        groupRow.Size = UDim2.new(1, 0, 0, math.max(100, h - 12))
-                    else
-                        groupRow.Size = UDim2.new(1, 0, 0, 350)
-                    end
-                    tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-                        local nh = tabScroll.AbsoluteSize.Y
-                        if nh and nh > 0 then
-                            groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
+                do
+                    local function getH()
+                        if tabScroll then
+                            local hh = tabScroll.AbsoluteSize.Y
+                            if hh and hh > 0 then return math.max(100, hh - 12) end
                         end
-                    end)
-                else
-                    groupRow.Size = UDim2.new(1, 0, 0, 350)
+                        return 350
+                    end
+                    groupRow.Size = UDim2.new(1, 0, 0, getH())
+                    if tabScroll then
+                        tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                            local nh = tabScroll.AbsoluteSize.Y
+                            if nh and nh > 0 then
+                                groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
+                            end
+                        end)
+                    end
                 end
                 local leftContainer = Instance.new("ScrollingFrame", groupRow)
                 leftContainer.Name = "GroupLeft"
@@ -3523,6 +3536,7 @@ function library:window(options)
     end
 
     function window:AddLoadingScreen(opts)
+        loadingScreenUsed = true
         opts = opts or {}
         local loadTitle = opts.title
         if loadTitle == nil or loadTitle == "" then loadTitle = "fire ui" end
