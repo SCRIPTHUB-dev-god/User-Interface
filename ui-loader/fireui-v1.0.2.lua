@@ -1368,8 +1368,8 @@ function library:window(options)
                 else
                     middleLine = Instance.new("Frame", groupRow)
                     middleLine.Name = "GroupMiddleLine"
-                    middleLine.Size = UDim2.new(0, 1, 1, 0)
-                    middleLine.Position = UDim2.new(0.5, -0.5, 0, 0)
+                    middleLine.Size = UDim2.new(0, 1, 1, -24)
+                    middleLine.Position = UDim2.new(0.5, -0.5, 0, 12)
                     middleLine.BackgroundColor3 = currentTheme.Stroke
                     middleLine.BorderSizePixel = 0
                     middleLine.Visible = useStrokeUi
@@ -2421,6 +2421,188 @@ function library:window(options)
             return paraObj
         end
 
+        function methods:AddCode(cOptions)
+            cOptions = cOptions or {}
+            local title = cOptions.title or cOptions.Title or ""
+            local content = cOptions.content or cOptions.Content or cOptions.code or cOptions.Code or ""
+            content = tostring(content)
+            local showNum = cOptions.numline
+            if showNum == nil then showNum = cOptions.Numline end
+            if showNum == nil then showNum = cOptions.NumLine end
+            if showNum == nil then showNum = true end
+            local showCopy = cOptions.btncopy
+            if showCopy == nil then showCopy = cOptions.Btncopy end
+            if showCopy == nil then showCopy = cOptions.BtnCopy end
+            if showCopy == nil then showCopy = cOptions.copy end
+            if showCopy == nil then showCopy = true end
+            local function buildNumbers(text)
+                local lines = {}
+                if text == "" then
+                    lines = {""}
+                else
+                    for line in (text .. "\n"):gmatch("(.-)\n") do
+                        table.insert(lines, line)
+                    end
+                    if #lines == 0 then lines = {""} end
+                end
+                local nums = {}
+                for i = 1, #lines do nums[i] = tostring(i) end
+                return table.concat(nums, "\n"), #lines
+            end
+            local codeFrame = Instance.new("Frame", containerFrame)
+            codeFrame.Name = "Code"
+            codeFrame.Size = UDim2.new(1, 0, 0, 0)
+            codeFrame.AutomaticSize = Enum.AutomaticSize.Y
+            codeFrame.BackgroundColor3 = currentTheme.SectionBG
+            codeFrame.BackgroundTransparency = bgTrans
+            codeFrame.BorderSizePixel = 0
+            codeFrame.ClipsDescendants = true
+            Instance.new("UICorner", codeFrame).CornerRadius = UDim.new(0, 6)
+            local codeStroke = createStroke(codeFrame)
+            codeStroke.Color = currentTheme.Stroke
+            codeStroke.Thickness = 1
+            local codeLayout = Instance.new("UIListLayout", codeFrame)
+            codeLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            codeLayout.Padding = UDim.new(0, 0)
+            local header = Instance.new("Frame", codeFrame)
+            header.Name = "Header"
+            header.Size = UDim2.new(1, 0, 0, 32)
+            header.BackgroundTransparency = 1
+            header.BorderSizePixel = 0
+            header.LayoutOrder = 1
+            local titleLabel = Instance.new("TextLabel", header)
+            titleLabel.Name = "Title"
+            titleLabel.Size = UDim2.new(1, -48, 1, 0)
+            titleLabel.Position = UDim2.new(0, 10, 0, 0)
+            titleLabel.BackgroundTransparency = 1
+            titleLabel.Text = title
+            titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+            titleLabel.Font = Enum.Font.GothamBold
+            titleLabel.TextSize = 12
+            titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+            titleLabel.TextYAlignment = Enum.TextYAlignment.Center
+            local copyBtn = Instance.new("TextButton", header)
+            copyBtn.Name = "CopyBtn"
+            copyBtn.Size = UDim2.new(0, 28, 0, 28)
+            copyBtn.Position = UDim2.new(1, -38, 0.5, -14)
+            copyBtn.BackgroundColor3 = currentTheme.ButtonBG
+            copyBtn.BackgroundTransparency = bgTrans
+            copyBtn.BorderSizePixel = 0
+            copyBtn.Text = ""
+            copyBtn.Visible = showCopy
+            copyBtn.ZIndex = 2
+            Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 6)
+            local copyStroke = createStroke(copyBtn)
+            copyStroke.Color = currentTheme.Stroke
+            copyStroke.Thickness = 1
+            local copyIcon = Instance.new("ImageLabel", copyBtn)
+            copyIcon.Name = "CopyIcon"
+            copyIcon.Size = UDim2.new(0, 16, 0, 16)
+            copyIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+            copyIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+            copyIcon.BackgroundTransparency = 1
+            copyIcon.Image = resolveIcon("copy", "copy")
+            copyIcon.ImageColor3 = currentTheme.IconCl
+            copyIcon.ZIndex = 3
+            local divider = Instance.new("Frame", codeFrame)
+            divider.Name = "Divider"
+            divider.Size = UDim2.new(1, 0, 0, 1)
+            divider.BackgroundColor3 = currentTheme.Stroke
+            divider.BorderSizePixel = 0
+            divider.LayoutOrder = 2
+            local body = Instance.new("Frame", codeFrame)
+            body.Name = "Body"
+            body.Size = UDim2.new(1, 0, 0, 0)
+            body.AutomaticSize = Enum.AutomaticSize.Y
+            body.BackgroundTransparency = 1
+            body.BorderSizePixel = 0
+            body.LayoutOrder = 3
+            local bodyPad = Instance.new("UIPadding", body)
+            bodyPad.PaddingLeft = UDim.new(0, 10)
+            bodyPad.PaddingRight = UDim.new(0, 10)
+            bodyPad.PaddingTop = UDim.new(0, 8)
+            bodyPad.PaddingBottom = UDim.new(0, 8)
+            local bodyLayout = Instance.new("UIListLayout", body)
+            bodyLayout.FillDirection = Enum.FillDirection.Horizontal
+            bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            bodyLayout.Padding = UDim.new(0, 8)
+            bodyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+            local numsText = buildNumbers(content)
+            local numLabel = Instance.new("TextLabel", body)
+            numLabel.Name = "NumLine"
+            numLabel.Size = UDim2.new(0, 28, 0, 0)
+            numLabel.AutomaticSize = Enum.AutomaticSize.Y
+            numLabel.BackgroundTransparency = 1
+            numLabel.Text = numsText
+            numLabel.TextColor3 = Color3.fromRGB(120, 120, 120)
+            numLabel.Font = Enum.Font.Code
+            numLabel.TextSize = 12
+            numLabel.TextXAlignment = Enum.TextXAlignment.Right
+            numLabel.TextYAlignment = Enum.TextYAlignment.Top
+            numLabel.Visible = showNum
+            local codeLabel = Instance.new("TextLabel", body)
+            codeLabel.Name = "Content"
+            if showNum then
+                codeLabel.Size = UDim2.new(1, -36, 0, 0)
+            else
+                codeLabel.Size = UDim2.new(1, 0, 0, 0)
+            end
+            codeLabel.AutomaticSize = Enum.AutomaticSize.Y
+            codeLabel.BackgroundTransparency = 1
+            codeLabel.Text = content
+            codeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+            codeLabel.Font = Enum.Font.Code
+            codeLabel.TextSize = 12
+            codeLabel.TextXAlignment = Enum.TextXAlignment.Left
+            codeLabel.TextYAlignment = Enum.TextYAlignment.Top
+            codeLabel.TextWrapped = true
+            copyBtn.MouseButton1Click:Connect(function()
+                if typeof(setclipboard) == "function" then
+                    pcall(setclipboard, content)
+                elseif typeof(toclipboard) == "function" then
+                    pcall(toclipboard, content)
+                end
+                local oldBg = copyBtn.BackgroundColor3
+                copyBtn.BackgroundColor3 = currentTheme.Accent
+                copyIcon.Image = resolveIcon("copy-check", "copy-check")
+                task.delay(0.8, function()
+                    copyBtn.BackgroundColor3 = oldBg
+                    copyIcon.Image = resolveIcon("copy", "copy")
+                end)
+            end)
+            local codeObj = {}
+            codeObj.Frame = codeFrame
+            function codeObj:SetContent(newContent)
+                content = tostring(newContent or "")
+                codeLabel.Text = content
+                numLabel.Text = buildNumbers(content)
+            end
+            function codeObj:SetCode(newContent)
+                codeObj:SetContent(newContent)
+            end
+            function codeObj:SetTitle(newTitle)
+                titleLabel.Text = tostring(newTitle or "")
+            end
+            function codeObj:SetNumline(state)
+                showNum = state and true or false
+                numLabel.Visible = showNum
+                if showNum then
+                    codeLabel.Size = UDim2.new(1, -36, 0, 0)
+                else
+                    codeLabel.Size = UDim2.new(1, 0, 0, 0)
+                end
+            end
+            function codeObj:SetBtnCopy(state)
+                showCopy = state and true or false
+                copyBtn.Visible = showCopy
+            end
+            return codeObj
+        end
+
+        function methods:Addcode(cOptions)
+            return methods:AddCode(cOptions)
+        end
+
         function methods:AddKeybind(kbOptions)
             kbOptions = kbOptions or {}
             local title = kbOptions.title or kbOptions.Title or "Keybind"
@@ -3255,7 +3437,7 @@ function library:window(options)
         loadingObj.SetTextLoad = setTextLoad
         window.SetTextLoad = setTextLoad
         task.spawn(function()
-            local fadeIn = TweenService:Create(loadingFrame, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.75})
+            local fadeIn = TweenService:Create(loadingFrame, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency = 0.25})
             fadeIn:Play()
             fadeIn.Completed:Wait()
             local titleIn = TweenService:Create(titleLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0})
