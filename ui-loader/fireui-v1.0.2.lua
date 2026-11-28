@@ -2423,6 +2423,18 @@ function library:window(options)
 
         function methods:AddCode(cOptions)
             cOptions = cOptions or {}
+            local isInGroup = false
+            do
+                local cur = containerFrame
+                while cur do
+                    if cur.Name == "GroupLeft" or cur.Name == "GroupRight" or cur.Name == "GroupRow" then
+                        isInGroup = true
+                        break
+                    end
+                    cur = cur.Parent
+                end
+            end
+            local maxLines = isInGroup and 3 or 8
             local title = cOptions.title or cOptions.Title or ""
             local content = cOptions.content or cOptions.Content or cOptions.code or cOptions.Code or ""
             content = tostring(content)
@@ -2533,7 +2545,7 @@ function library:window(options)
             divider.LayoutOrder = 2
             local lines0 = splitLines(content)
             local maxW0, totalH0, lineH0, numW0 = measure(lines0, content)
-            local visibleH0 = math.min(totalH0, 8 * lineH0)
+            local visibleH0 = math.min(totalH0, maxLines * lineH0)
             local body = Instance.new("Frame", codeFrame)
             body.Name = "Body"
             body.Size = UDim2.new(1, 0, 0, visibleH0 + 16)
@@ -2612,7 +2624,7 @@ function library:window(options)
                 content = tostring(newContent or "")
                 local lines = splitLines(content)
                 local maxW, totalH, lineH, numW = measure(lines, content)
-                local visibleH = math.min(totalH, 8 * lineH)
+                local visibleH = math.min(totalH, maxLines * lineH)
                 body.Size = UDim2.new(1, 0, 0, visibleH + 16)
                 numLabel.Text = buildNumbers(lines)
                 numLabel.Size = UDim2.new(0, numW, 0, totalH)
@@ -3146,6 +3158,118 @@ function library:window(options)
         end)
 
         local tabObj = buatElementMethods(scroll)
+
+        function tabObj:AddTopBox(tbOptions)
+            tbOptions = tbOptions or {}
+            local tbTitle = tbOptions.title or tbOptions.Title or ""
+            local tbDesc = tbOptions.desc or tbOptions.Desc or ""
+            local tbColorStr = tbOptions.color or tbOptions.Color or "white"
+            local colorMapTop = {
+                white = Color3.fromRGB(255, 255, 255),
+                gray = Color3.fromRGB(160, 160, 160),
+                grey = Color3.fromRGB(160, 160, 160),
+                red = Color3.fromRGB(255, 80, 80),
+                blue = Color3.fromRGB(80, 140, 255),
+                green = Color3.fromRGB(80, 200, 120),
+                purple = Color3.fromRGB(160, 80, 255),
+                pink = Color3.fromRGB(255, 105, 180)
+            }
+            local lowerTop = string.lower(tostring(tbColorStr))
+            local titleColor = colorMapTop[lowerTop] or Color3.fromRGB(255, 255, 255)
+            local boxBg = Color3.new(titleColor.R * 0.3, titleColor.G * 0.3, titleColor.B * 0.3)
+            if tabObj._TopBox then
+                pcall(function() tabObj._TopBox:Destroy() end)
+                tabObj._TopBox = nil
+            end
+            local topBox = Instance.new("Frame", frame)
+            topBox.Name = "TopBox"
+            topBox.Size = UDim2.new(1, -24, 0.25, -18)
+            topBox.Position = UDim2.new(0, 12, 0, 12)
+            topBox.BackgroundColor3 = boxBg
+            topBox.BackgroundTransparency = bgTrans
+            topBox.BorderSizePixel = 0
+            topBox.ClipsDescendants = true
+            topBox.ZIndex = 5
+            Instance.new("UICorner", topBox).CornerRadius = UDim.new(0, 8)
+            local topStroke = createStroke(topBox)
+            topStroke.Color = titleColor
+            topStroke.Thickness = 1
+            local topTitle = Instance.new("TextLabel", topBox)
+            topTitle.Name = "Title"
+            topTitle.Size = UDim2.new(1, -48, 0, 18)
+            topTitle.Position = UDim2.new(0, 10, 0, 8)
+            topTitle.BackgroundTransparency = 1
+            topTitle.Text = tbTitle
+            topTitle.TextColor3 = titleColor
+            topTitle.Font = Enum.Font.GothamBold
+            topTitle.TextSize = 14
+            topTitle.TextXAlignment = Enum.TextXAlignment.Left
+            topTitle.TextYAlignment = Enum.TextYAlignment.Center
+            topTitle.ZIndex = 6
+            local topDesc = Instance.new("TextLabel", topBox)
+            topDesc.Name = "Desc"
+            topDesc.Size = UDim2.new(1, -20, 1, -36)
+            topDesc.Position = UDim2.new(0, 10, 0, 28)
+            topDesc.BackgroundTransparency = 1
+            topDesc.Text = tbDesc
+            topDesc.TextColor3 = Color3.fromRGB(180, 180, 180)
+            topDesc.Font = Enum.Font.Gotham
+            topDesc.TextSize = 11
+            topDesc.TextXAlignment = Enum.TextXAlignment.Left
+            topDesc.TextYAlignment = Enum.TextYAlignment.Top
+            topDesc.TextWrapped = true
+            topDesc.ZIndex = 6
+            local closeBtn = Instance.new("TextButton", topBox)
+            closeBtn.Name = "CloseBtn"
+            closeBtn.Size = UDim2.new(0, 24, 0, 24)
+            closeBtn.Position = UDim2.new(1, -34, 0, 8)
+            closeBtn.BackgroundColor3 = currentTheme.ButtonBG
+            closeBtn.BackgroundTransparency = bgTrans
+            closeBtn.BorderSizePixel = 0
+            closeBtn.Text = ""
+            closeBtn.ZIndex = 7
+            Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+            local closeStroke = createStroke(closeBtn)
+            closeStroke.Color = currentTheme.Stroke
+            closeStroke.Thickness = 1
+            local closeIcon = Instance.new("ImageLabel", closeBtn)
+            closeIcon.Name = "CloseIcon"
+            closeIcon.Size = UDim2.new(0, 14, 0, 14)
+            closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+            closeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+            closeIcon.BackgroundTransparency = 1
+            closeIcon.Image = resolveIcon("x", "x")
+            closeIcon.ImageColor3 = currentTheme.IconCl
+            closeIcon.ZIndex = 8
+            local closing = false
+            local function closeTopBox()
+                if closing then return end
+                closing = true
+                local twBox = TweenService:Create(topBox, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0, 12, 0, -250)})
+                local twScroll = TweenService:Create(scroll, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(1, -24, 1, -24)})
+                twBox:Play()
+                twScroll:Play()
+                twBox.Completed:Wait()
+                topBox:Destroy()
+                tabObj._TopBox = nil
+            end
+            closeBtn.MouseButton1Click:Connect(closeTopBox)
+            local twScrollIn = TweenService:Create(scroll, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0, 12, 0.25, 0), Size = UDim2.new(1, -24, 0.75, -12)})
+            twScrollIn:Play()
+            tabObj._TopBox = topBox
+            local topObj = {}
+            topObj.Frame = topBox
+            function topObj:Close()
+                closeTopBox()
+            end
+            function topObj:SetTitle(newTitle)
+                topTitle.Text = tostring(newTitle or "")
+            end
+            function topObj:SetDesc(newDesc)
+                topDesc.Text = tostring(newDesc or "")
+            end
+            return topObj
+        end
 
         function tabObj:section(cfg)
             cfg = cfg or {}
