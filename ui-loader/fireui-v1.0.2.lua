@@ -339,9 +339,9 @@ function library:window(options)
     if currentTheme.StrokeUi ~= nil then useStrokeUi = currentTheme.StrokeUi end
     if options.StrokeUi ~= nil then useStrokeUi = options.StrokeUi end
     if options.StrokeEnabled ~= nil then useStrokeUi = options.StrokeEnabled end
-    local intagAtStart = options.intag
-    if intagAtStart == nil then intagAtStart = options.Intag end
-    if intagAtStart == nil then intagAtStart = false end
+    local infoTagAtStart = options.infoTag
+    if infoTagAtStart == nil then infoTagAtStart = options.Intag end
+    if infoTagAtStart == nil then infoTagAtStart = false end
     local currentOpenDropdown = nil
     local function createStroke(parent)
         local s = Instance.new("UIStroke", parent)
@@ -571,36 +571,36 @@ function library:window(options)
     local headerTitleConstraint = Instance.new("UITextSizeConstraint", headerTitle)
     headerTitleConstraint.MaxTextSize = 13
 
-    local intagVisible = false
-    local intag = Instance.new("CanvasGroup", ScreenGui)
-    intag.Name = "Intag"
-    intag.Size = UDim2.new(0, 0, 0, 28)
-    intag.AutomaticSize = Enum.AutomaticSize.X
-    intag.AnchorPoint = Vector2.new(0.5, 0)
-    intag.Position = UDim2.new(0.5, 0, 0, -50)
-    intag.BackgroundColor3 = currentTheme.SectionBG
-    intag.BackgroundTransparency = bgTrans
-    intag.BorderSizePixel = 0
-    intag.Visible = false
-    intag.ZIndex = 100
-    Instance.new("UICorner", intag).CornerRadius = UDim.new(1, 0)
-    local intagStroke = createStroke(intag)
-    intagStroke.Color = currentTheme.Stroke
-    intagStroke.Thickness = 1
-    local intagPad = Instance.new("UIPadding", intag)
-    intagPad.PaddingLeft = UDim.new(0, 14)
-    intagPad.PaddingRight = UDim.new(0, 14)
-    local intagLabel = Instance.new("TextLabel", intag)
-    intagLabel.Name = "IntagLabel"
-    intagLabel.Size = UDim2.new(0, 0, 1, 0)
-    intagLabel.AutomaticSize = Enum.AutomaticSize.X
-    intagLabel.BackgroundTransparency = 1
-    intagLabel.Text = "FPS: 0 | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
-    intagLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    intagLabel.Font = Enum.Font.GothamMedium
-    intagLabel.TextSize = 12
-    intagLabel.TextXAlignment = Enum.TextXAlignment.Center
-    intagLabel.ZIndex = 101
+    local infoTagVisible = false
+    local infoTag = Instance.new("CanvasGroup", ScreenGui)
+    infoTag.Name = "InfoTag"
+    infoTag.Size = UDim2.new(0, 0, 0, 28)
+    infoTag.AutomaticSize = Enum.AutomaticSize.X
+    infoTag.AnchorPoint = Vector2.new(0.5, 0)
+    infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+    infoTag.BackgroundColor3 = currentTheme.SectionBG
+    infoTag.BackgroundTransparency = bgTrans
+    infoTag.BorderSizePixel = 0
+    infoTag.Visible = false
+    infoTag.ZIndex = 100
+    Instance.new("UICorner", infoTag).CornerRadius = UDim.new(1, 0)
+    local infoTagStroke = createStroke(infoTag)
+    infoTagStroke.Color = currentTheme.Stroke
+    infoTagStroke.Thickness = 1
+    local infoTagPad = Instance.new("UIPadding", infoTag)
+    infoTagPad.PaddingLeft = UDim.new(0, 14)
+    infoTagPad.PaddingRight = UDim.new(0, 14)
+    local infoTagLabel = Instance.new("TextLabel", infoTag)
+    infoTagLabel.Name = "InfoTagLabel"
+    infoTagLabel.Size = UDim2.new(0, 0, 1, 0)
+    infoTagLabel.AutomaticSize = Enum.AutomaticSize.X
+    infoTagLabel.BackgroundTransparency = 1
+    infoTagLabel.Text = "FPS: 0 | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
+    infoTagLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    infoTagLabel.Font = Enum.Font.GothamMedium
+    infoTagLabel.TextSize = 12
+    infoTagLabel.TextXAlignment = Enum.TextXAlignment.Center
+    infoTagLabel.ZIndex = 101
     local fpsCount = 0
     local fpsValue = 0
     local lastFpsUpdate = tick()
@@ -612,21 +612,21 @@ function library:window(options)
             fpsValue = math.floor(fpsCount / elapsed + 0.5)
             fpsCount = 0
             lastFpsUpdate = now
-            intagLabel.Text = "FPS: " .. tostring(fpsValue) .. " | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
+            infoTagLabel.Text = "FPS: " .. tostring(fpsValue) .. " | Player: " .. LocalPlayer.DisplayName .. " | Time: " .. os.date("%H:%M:%S")
         end
     end)
     local function toggleIntag()
-        if intagVisible then
-            intagVisible = false
-            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, 0, 0, -50)}):Play()
+        if infoTagVisible then
+            infoTagVisible = false
+            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, 0, 0, -50)}):Play()
             task.delay(0.31, function()
-                if not intagVisible then intag.Visible = false end
+                if not infoTagVisible then infoTag.Visible = false end
             end)
         else
-            intagVisible = true
-            intag.Visible = true
-            intag.Position = UDim2.new(0.5, 0, 0, -50)
-            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+            infoTagVisible = true
+            infoTag.Visible = true
+            infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
         end
     end
     task.spawn(function()
@@ -635,11 +635,11 @@ function library:window(options)
         if autoshow then
             showMainUI()
         end
-        if intagAtStart then
-            intagVisible = true
-            intag.Visible = true
-            intag.Position = UDim2.new(0.5, 0, 0, -50)
-            TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+        if infoTagAtStart then
+            infoTagVisible = true
+            infoTag.Visible = true
+            infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+            TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
         end
     end)
     local headerTitleBtn = Instance.new("TextButton", Header)
@@ -752,7 +752,7 @@ function library:window(options)
     local sidebarTopPad = Instance.new("UIPadding", SidebarScroll)
     sidebarTopPad.PaddingTop = UDim.new(0, 6)
 
-    local function buatFadeLine(parent, sizeX)
+    local function makeFadeLine(parent, sizeX)
         local line = Instance.new("Frame", parent)
         line.Size = UDim2.new(0, sizeX, 0, 3)
         line.BackgroundColor3 = currentTheme.Stroke
@@ -775,7 +775,7 @@ function library:window(options)
         holder.Size = UDim2.new(1, -12, 0, 14)
 
         if not title then
-            local line = buatFadeLine(holder, 0)
+            local line = makeFadeLine(holder, 0)
             line.Size = UDim2.new(1, 0, 0, 3)
             line.Position = UDim2.new(0, 0, 0.5, -1)
             return
@@ -1101,9 +1101,9 @@ function library:window(options)
         DestroyDialog.Visible = true
     end)
 
-    local function buatButton(nama, iconValue)
+    local function makeButton(name, iconValue)
         local btn = Instance.new("ImageButton")
-        btn.Name = nama
+        btn.Name = name
         btn.Size = UDim2.new(0, 50, 0, 50)
         btn.BackgroundColor3 = currentTheme.ButtonBG
         btn.BackgroundTransparency = bgTrans
@@ -1197,14 +1197,6 @@ function library:window(options)
         return tagBtn
     end
 
-    function window:togglegui(tglOptions)
-        tglOptions = tglOptions or {}
-        local tglTitle = tglOptions.title or windowTitle
-        local tglIcon = resolveIcon(tglOptions.icon, "code")
-        toggleLabel.Text = tglTitle
-        dragIcon.Image = tglIcon
-    end
-
     function window:SetToggleUi(cfg)
         cfg = cfg or {}
         local title = cfg.title or cfg.Title or windowTitle or "Open UI"
@@ -1257,7 +1249,48 @@ function library:window(options)
         toggleLine.Size = UDim2.new(0, 1, 0, 18)
     end
 
-    local function buatElementMethods(containerFrame)
+    function window:CloseUi()
+        if not MainUI.Visible and not ToggleUI.Visible then
+            return
+        end
+        local mainWasVisible = MainUI.Visible
+        local toggleWasVisible = ToggleUI.Visible
+        if mainWasVisible then
+            TweenService:Create(MainUI, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 1.5, 0), GroupTransparency = 1}):Play()
+        end
+        if toggleWasVisible then
+            local t = TweenService:Create(ToggleUI, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2.new(-0.5, 0, savedTogglePos.Y.Scale, savedTogglePos.Y.Offset), GroupTransparency = 1})
+            t:Play()
+            t.Completed:Connect(function()
+                MainUI.Visible = false
+                ToggleUI.Visible = false
+            end)
+        else
+            task.delay(0.5, function()
+                MainUI.Visible = false
+                ToggleUI.Visible = false
+            end)
+        end
+    end
+
+    function window:OpenUi()
+        if MainUI.Visible and MainUI.GroupTransparency == 0 then
+            ToggleUI.Visible = false
+            ToggleUI.Position = UDim2.new(-0.5, 0, savedTogglePos.Y.Scale, savedTogglePos.Y.Offset)
+            ToggleUI.GroupTransparency = 1
+            return
+        end
+        ToggleUI.Visible = false
+        ToggleUI.Position = UDim2.new(-0.5, 0, savedTogglePos.Y.Scale, savedTogglePos.Y.Offset)
+        ToggleUI.GroupTransparency = 1
+        MainUI.Visible = true
+        MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
+        MainUI.GroupTransparency = 1
+        TweenService:Create(MainUI, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0.6, 0), GroupTransparency = 0}):Play()
+        playInitSound()
+    end
+
+    local function makeElementMethods(containerFrame)
         local function addTitleFunc(tOptions)
             tOptions = tOptions or {}
             local text = type(tOptions) == "string" and tOptions or tOptions.Title or tOptions.title or tOptions.Text or tOptions.text or "Title"
@@ -1435,10 +1468,10 @@ function library:window(options)
             if pendingGroupRow.left and pendingGroupRow.right then
                 pendingGroupRow = nil
             end
-            return buatElementMethods(targetContainer)
+            return makeElementMethods(targetContainer)
         end
 
-        function methods:section(cfg)
+        function methods:AddSection(cfg)
             cfg = cfg or {}
             local title = cfg.title or ""
             local iconValue = cfg.icon or ""
@@ -1543,10 +1576,11 @@ function library:window(options)
                 end
             end
             headerBtn.MouseButton1Click:Connect(toggleSection)
-            local contentMethods = buatElementMethods(content)
+            local contentMethods = makeElementMethods(content)
             contentMethods._SectionBox = sectionBox
             return contentMethods
         end
+        methods.section = methods.AddSection
 
         function methods:AddTabbox()
             local tabboxBox = Instance.new("Frame", containerFrame)
@@ -1637,7 +1671,7 @@ function library:window(options)
                 end
                 local tabData = {Button = subTabBtn, Page = subPage}
                 table.insert(subTabMethods.SubTabs, tabData)
-                return buatElementMethods(subPage)
+                return makeElementMethods(subPage)
             end
             return subTabMethods
         end
@@ -2906,7 +2940,7 @@ function library:window(options)
                 callback(newColor)
             end
 
-            local function buatRGBSlider(warnaName, defaultVal, callbackRGB)
+            local function makeRGBSlider(colorName, defaultVal, callbackRGB)
                 local sFrame = Instance.new("Frame", slidersFrame)
                 sFrame.Size = UDim2.new(1, 0, 0, 30)
                 sFrame.BackgroundTransparency = 1
@@ -2914,7 +2948,7 @@ function library:window(options)
                 local label = Instance.new("TextLabel", sFrame)
                 label.Size = UDim2.new(0, 20, 1, 0)
                 label.BackgroundTransparency = 1
-                label.Text = warnaName
+                label.Text = colorName
                 label.TextColor3 = Color3.fromRGB(200, 200, 200)
                 label.Font = Enum.Font.GothamBold
                 label.TextSize = 11
@@ -2975,9 +3009,9 @@ function library:window(options)
                 end)
             end
 
-            buatRGBSlider("R", currentR, function(v) currentR = v updateColor() end)
-            buatRGBSlider("G", currentG, function(v) currentG = v updateColor() end)
-            buatRGBSlider("B", currentB, function(v) currentB = v updateColor() end)
+            makeRGBSlider("R", currentR, function(v) currentR = v updateColor() end)
+            makeRGBSlider("G", currentG, function(v) currentG = v updateColor() end)
+            makeRGBSlider("B", currentB, function(v) currentB = v updateColor() end)
 
             top.MouseButton1Click:Connect(function()
                 expanded = not expanded
@@ -3088,7 +3122,7 @@ function library:window(options)
                 end
                 local tabData = {Button = subTabBtn, Page = subPage}
                 table.insert(subTabMethods.SubTabs, tabData)
-                return buatElementMethods(subPage)
+                return makeElementMethods(subPage)
             end
             return subTabMethods
         end
@@ -3098,7 +3132,7 @@ function library:window(options)
 
     function window:AddTab(tabName, iconName)
         local tabIndex = #self.Tabs + 1
-        local button, iconImg = buatButton(tabName.."Btn", iconName or "code")
+        local button, iconImg = makeButton(tabName.."Btn", iconName or "code")
 
         local page = Instance.new("Frame", ContentHolder)
         page.Name = tabName
@@ -3170,9 +3204,9 @@ function library:window(options)
             end
         end)
 
-        local tabObj = buatElementMethods(scroll)
+        local tabObj = makeElementMethods(scroll)
 
-        function tabObj:section(cfg)
+        function tabObj:AddSection(cfg)
             cfg = cfg or {}
             local title = cfg.title or ""
             local iconValue = cfg.icon or ""
@@ -3292,10 +3326,11 @@ function library:window(options)
 
             headerBtn.MouseButton1Click:Connect(toggleSection)
 
-            local contentMethods = buatElementMethods(content)
+            local contentMethods = makeElementMethods(content)
             contentMethods._SectionBox = sectionBox
             return contentMethods
         end
+        tabObj.section = tabObj.AddSection
 
         function tabObj:AddTabbox()
             local tabboxBox = Instance.new("Frame", scroll)
@@ -3405,7 +3440,7 @@ function library:window(options)
                 local tabData = {Button = subTabBtn, Page = subPage}
                 table.insert(subTabMethods.SubTabs, tabData)
 
-                return buatElementMethods(subPage)
+                return makeElementMethods(subPage)
             end
 
             return subTabMethods
@@ -3440,9 +3475,9 @@ function library:window(options)
         MainUI.GroupTransparency = 1
         MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
         ToggleUI.Visible = false
-        intagVisible = false
-        intag.Visible = false
-        intag.Position = UDim2.new(0.5, 0, 0, -50)
+        infoTagVisible = false
+        infoTag.Visible = false
+        infoTag.Position = UDim2.new(0.5, 0, 0, -50)
         local loadingFrame = Instance.new("Frame", ScreenGui)
         loadingFrame.Name = "LoadingScreen"
         loadingFrame.Size = UDim2.new(0, 2000, 0, 2000)
@@ -3582,11 +3617,11 @@ function library:window(options)
                     MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
                     MainUI.GroupTransparency = 1
                     showMainUI()
-                    if intagAtStart then
-                        intagVisible = true
-                        intag.Visible = true
-                        intag.Position = UDim2.new(0.5, 0, 0, -50)
-                        TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                    if infoTagAtStart then
+                        infoTagVisible = true
+                        infoTag.Visible = true
+                        infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+                        TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
                     end
                 end
             end)
@@ -3605,11 +3640,11 @@ function library:window(options)
                 MainUI.Position = UDim2.new(0.5, 0, 1.5, 0)
                 MainUI.GroupTransparency = 1
                 showMainUI()
-                if intagAtStart and not intagVisible then
-                    intagVisible = true
-                    intag.Visible = true
-                    intag.Position = UDim2.new(0.5, 0, 0, -50)
-                    TweenService:Create(intag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
+                if infoTagAtStart and not infoTagVisible then
+                    infoTagVisible = true
+                    infoTag.Visible = true
+                    infoTag.Position = UDim2.new(0.5, 0, 0, -50)
+                    TweenService:Create(infoTag, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, 0, 0, 12)}):Play()
                 end
             end
             loadingFrame:Destroy()
