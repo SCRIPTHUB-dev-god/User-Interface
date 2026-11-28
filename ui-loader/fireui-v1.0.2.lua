@@ -1315,11 +1315,27 @@ function library:window(options)
                 groupRow.BorderSizePixel = 0
                 groupRow.ClipsDescendants = false
                 do
-                    local function getPad()
-                        if tabScroll then
-                            local p = tabScroll:FindFirstChildOfClass("UIPadding")
-                            if p then return p.PaddingTop.Offset + p.PaddingBottom.Offset end
+                    if isTabLevel then
+                        groupRow.Size = UDim2.new(1, 0, 1, -12)
+                    else
+                        local function getH2()
+                            if tabScroll then
+                                local hh = tabScroll.AbsoluteSize.Y
+                                if hh and hh > 0 then return math.max(100, hh - 12) end
+                            end
+                            return 350
                         end
+                        groupRow.Size = UDim2.new(1, 0, 0, getH2())
+                        if tabScroll then
+                            tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+                                local nh = tabScroll.AbsoluteSize.Y
+                                if nh and nh > 0 then
+                                    groupRow.Size = UDim2.new(1, 0, 0, math.max(100, nh - 12))
+                                end
+                            end)
+                        end
+                    end
+                end
                         return 26
                     end
                     local function getH()
@@ -1379,12 +1395,24 @@ function library:window(options)
                 if isTabLevel and cardFrame then
                     middleLine = Instance.new("Frame", cardFrame)
                     middleLine.Name = "GroupMiddleLine"
-                    middleLine.Size = UDim2.new(0, 1, 1, -24)
-                    middleLine.Position = UDim2.new(0.5, -0.5, 0, 12)
                     middleLine.BackgroundColor3 = currentTheme.Stroke
                     middleLine.BorderSizePixel = 0
                     middleLine.Visible = useStrokeUi
                     middleLine.ZIndex = 10
+                    local function syncMiddleLine()
+                        if tabScroll then
+                            middleLine.Position = UDim2.new(0.5, -0.5, tabScroll.Position.Y.Scale, tabScroll.Position.Y.Offset + 12)
+                            middleLine.Size = UDim2.new(0, 1, tabScroll.Size.Y.Scale, tabScroll.Size.Y.Offset - 24)
+                        else
+                            middleLine.Position = UDim2.new(0.5, -0.5, 0, 12)
+                            middleLine.Size = UDim2.new(0, 1, 1, -24)
+                        end
+                    end
+                    syncMiddleLine()
+                    if tabScroll then
+                        tabScroll:GetPropertyChangedSignal("Position"):Connect(syncMiddleLine)
+                        tabScroll:GetPropertyChangedSignal("Size"):Connect(syncMiddleLine)
+                    end
                 else
                     middleLine = Instance.new("Frame", groupRow)
                     middleLine.Name = "GroupMiddleLine"
