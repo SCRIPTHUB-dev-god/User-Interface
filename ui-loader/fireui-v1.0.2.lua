@@ -2435,7 +2435,8 @@ function library:window(options)
             if showCopy == nil then showCopy = cOptions.BtnCopy end
             if showCopy == nil then showCopy = cOptions.copy end
             if showCopy == nil then showCopy = true end
-            local function buildNumbers(text)
+            local TextService = game:GetService("TextService")
+            local function splitLines(text)
                 local lines = {}
                 if text == "" then
                     lines = {""}
@@ -2445,9 +2446,29 @@ function library:window(options)
                     end
                     if #lines == 0 then lines = {""} end
                 end
+                return lines
+            end
+            local function buildNumbers(lines)
                 local nums = {}
                 for i = 1, #lines do nums[i] = tostring(i) end
-                return table.concat(nums, "\n"), #lines
+                return table.concat(nums, "\n")
+            end
+            local function measure(lines, text)
+                local lineH = TextService:GetTextSize("A", 12, Enum.Font.Code, Vector2.new(1000, 1000)).Y
+                if lineH <= 0 then lineH = 15 end
+                local maxW = 0
+                for _, line in ipairs(lines) do
+                    local w = TextService:GetTextSize(line ~= "" and line or " ", 12, Enum.Font.Code, Vector2.new(10000, 1000)).X
+                    if w > maxW then maxW = w end
+                end
+                local totalH = #lines * lineH
+                local maxDigits = tostring(#lines):len()
+                local numW = 0
+                if showNum then
+                    numW = maxDigits * 8 + 8
+                    if numW < 20 then numW = 20 end
+                end
+                return maxW, totalH, lineH, numW
             end
             local codeFrame = Instance.new("Frame", containerFrame)
             codeFrame.Name = "Code"
@@ -2510,44 +2531,62 @@ function library:window(options)
             divider.BackgroundColor3 = currentTheme.Stroke
             divider.BorderSizePixel = 0
             divider.LayoutOrder = 2
+            local lines0 = splitLines(content)
+            local maxW0, totalH0, lineH0, numW0 = measure(lines0, content)
+            local visibleH0 = math.min(totalH0, 8 * lineH0)
             local body = Instance.new("Frame", codeFrame)
             body.Name = "Body"
-            body.Size = UDim2.new(1, 0, 0, 0)
-            body.AutomaticSize = Enum.AutomaticSize.Y
+            body.Size = UDim2.new(1, 0, 0, visibleH0 + 16)
             body.BackgroundTransparency = 1
             body.BorderSizePixel = 0
+            body.ClipsDescendants = true
             body.LayoutOrder = 3
             local bodyPad = Instance.new("UIPadding", body)
             bodyPad.PaddingLeft = UDim.new(0, 10)
             bodyPad.PaddingRight = UDim.new(0, 10)
             bodyPad.PaddingTop = UDim.new(0, 8)
             bodyPad.PaddingBottom = UDim.new(0, 8)
-            local bodyLayout = Instance.new("UIListLayout", body)
-            bodyLayout.FillDirection = Enum.FillDirection.Horizontal
-            bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
-            bodyLayout.Padding = UDim.new(0, 8)
-            bodyLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-            local numsText = buildNumbers(content)
-            local numLabel = Instance.new("TextLabel", body)
+            local numScroll = Instance.new("ScrollingFrame", body)
+            numScroll.Name = "NumScroll"
+            numScroll.Size = UDim2.new(0, numW0, 1, 0)
+            numScroll.Position = UDim2.new(0, 0, 0, 0)
+            numScroll.BackgroundTransparency = 1
+            numScroll.BorderSizePixel = 0
+            numScroll.ScrollBarThickness = 0
+            numScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+            numScroll.CanvasSize = UDim2.new(0, numW0, 0, totalH0)
+            numScroll.Visible = showNum
+            local numLabel = Instance.new("TextLabel", numScroll)
             numLabel.Name = "NumLine"
-            numLabel.Size = UDim2.new(0, 28, 0, 0)
-            numLabel.AutomaticSize = Enum.AutomaticSize.Y
+            numLabel.Size = UDim2.new(0, numW0, 0, totalH0)
+            numLabel.Position = UDim2.new(0, 0, 0, 0)
             numLabel.BackgroundTransparency = 1
-            numLabel.Text = numsText
+            numLabel.Text = buildNumbers(lines0)
             numLabel.TextColor3 = Color3.fromRGB(120, 120, 120)
             numLabel.Font = Enum.Font.Code
             numLabel.TextSize = 12
-            numLabel.TextXAlignment = Enum.TextXAlignment.Right
+            numLabel.TextXAlignment = Enum.TextXAlignment.Left
             numLabel.TextYAlignment = Enum.TextYAlignment.Top
-            numLabel.Visible = showNum
-            local codeLabel = Instance.new("TextLabel", body)
-            codeLabel.Name = "Content"
+            numLabel.TextWrapped = false
+            local codeScroll = Instance.new("ScrollingFrame", body)
+            codeScroll.Name = "CodeScroll"
             if showNum then
-                codeLabel.Size = UDim2.new(1, -36, 0, 0)
+                codeScroll.Size = UDim2.new(1, -(numW0 + 8), 1, 0)
+                codeScroll.Position = UDim2.new(0, numW0 + 8, 0, 0)
             else
-                codeLabel.Size = UDim2.new(1, 0, 0, 0)
+                codeScroll.Size = UDim2.new(1, 0, 1, 0)
+                codeScroll.Position = UDim2.new(0, 0, 0, 0)
             end
-            codeLabel.AutomaticSize = Enum.AutomaticSize.Y
+            codeScroll.BackgroundTransparency = 1
+            codeScroll.BorderSizePixel = 0
+            codeScroll.ScrollBarThickness = 4
+            codeScroll.ScrollBarImageColor3 = currentTheme.Stroke
+            codeScroll.ScrollingDirection = Enum.ScrollingDirection.XY
+            codeScroll.CanvasSize = UDim2.new(0, maxW0, 0, totalH0)
+            local codeLabel = Instance.new("TextLabel", codeScroll)
+            codeLabel.Name = "Content"
+            codeLabel.Size = UDim2.new(0, maxW0, 0, totalH0)
+            codeLabel.Position = UDim2.new(0, 0, 0, 0)
             codeLabel.BackgroundTransparency = 1
             codeLabel.Text = content
             codeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2555,7 +2594,43 @@ function library:window(options)
             codeLabel.TextSize = 12
             codeLabel.TextXAlignment = Enum.TextXAlignment.Left
             codeLabel.TextYAlignment = Enum.TextYAlignment.Top
-            codeLabel.TextWrapped = true
+            codeLabel.TextWrapped = false
+            local syncing = false
+            codeScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+                if syncing then return end
+                syncing = true
+                numScroll.CanvasPosition = Vector2.new(0, codeScroll.CanvasPosition.Y)
+                syncing = false
+            end)
+            numScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+                if syncing then return end
+                syncing = true
+                codeScroll.CanvasPosition = Vector2.new(codeScroll.CanvasPosition.X, numScroll.CanvasPosition.Y)
+                syncing = false
+            end)
+            local function refresh(newContent)
+                content = tostring(newContent or "")
+                local lines = splitLines(content)
+                local maxW, totalH, lineH, numW = measure(lines, content)
+                local visibleH = math.min(totalH, 8 * lineH)
+                body.Size = UDim2.new(1, 0, 0, visibleH + 16)
+                numLabel.Text = buildNumbers(lines)
+                numLabel.Size = UDim2.new(0, numW, 0, totalH)
+                numScroll.Size = UDim2.new(0, numW, 1, 0)
+                numScroll.CanvasSize = UDim2.new(0, numW, 0, totalH)
+                codeLabel.Text = content
+                codeLabel.Size = UDim2.new(0, maxW, 0, totalH)
+                codeScroll.CanvasSize = UDim2.new(0, maxW, 0, totalH)
+                if showNum then
+                    codeScroll.Size = UDim2.new(1, -(numW + 8), 1, 0)
+                    codeScroll.Position = UDim2.new(0, numW + 8, 0, 0)
+                else
+                    codeScroll.Size = UDim2.new(1, 0, 1, 0)
+                    codeScroll.Position = UDim2.new(0, 0, 0, 0)
+                end
+                codeScroll.CanvasPosition = Vector2.new(0, 0)
+                numScroll.CanvasPosition = Vector2.new(0, 0)
+            end
             copyBtn.MouseButton1Click:Connect(function()
                 if typeof(setclipboard) == "function" then
                     pcall(setclipboard, content)
@@ -2573,9 +2648,7 @@ function library:window(options)
             local codeObj = {}
             codeObj.Frame = codeFrame
             function codeObj:SetContent(newContent)
-                content = tostring(newContent or "")
-                codeLabel.Text = content
-                numLabel.Text = buildNumbers(content)
+                refresh(newContent)
             end
             function codeObj:SetCode(newContent)
                 codeObj:SetContent(newContent)
@@ -2585,12 +2658,8 @@ function library:window(options)
             end
             function codeObj:SetNumline(state)
                 showNum = state and true or false
-                numLabel.Visible = showNum
-                if showNum then
-                    codeLabel.Size = UDim2.new(1, -36, 0, 0)
-                else
-                    codeLabel.Size = UDim2.new(1, 0, 0, 0)
-                end
+                numScroll.Visible = showNum
+                refresh(content)
             end
             function codeObj:SetBtnCopy(state)
                 showCopy = state and true or false
