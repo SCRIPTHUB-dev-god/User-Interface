@@ -1,0 +1,533 @@
+# Fire UI Library
+
+## Get Library
+
+### Select Version
+
+```luau
+loadstring(game:HttpGet("https://github.com/SCRIPTHUB-dev-god/User-Interface/releases/download/loader/fire-ui.lua"))()
+local library = GetLibrary("v1.0.3")
+```
+
+### Latest
+
+```luau
+loadstring(game:HttpGet("https://github.com/SCRIPTHUB-dev-god/User-Interface/releases/download/loader/fire-ui.lua"))()
+local library = GetLibrary("latest")
+```
+
+## Window
+
+```luau
+local window = library:window({
+    title = "Premium Hub Mobile",
+    desc = "v1.0.3",
+    transparent = 0.15,
+    icon = "terminal",
+    CanAutoSave = true,
+    theme = "neon",
+    fileName = "MyPremiumConfig",
+    autoshow = true,
+    addbacksound = true,
+    infotag = true,
+    blur = true,
+    tabbtn = "v2", -- "v1" = icon only, "v2" = icon + tab name
+    searchftr = true, -- search in sidebar
+    StrokeUi = true -- false = only removes main UI, section, tabbox, and group strokes
+})
+```
+
+## Theme
+
+`dark`, `neon`, `ocean`, `golden`, `light`, `fire`, `crimson`
+
+```luau
+library:CreateTheme({
+    name = "Ametis",
+    MainBG = Color3.fromRGB(24, 24, 26),
+    HeaderBG = Color3.fromRGB(15, 15, 15),
+    Stroke = Color3.fromRGB(55, 55, 60),
+    ButtonBG = Color3.fromRGB(36, 36, 40),
+    SectionBG = Color3.fromRGB(30, 30, 33),
+    Accent = Color3.fromRGB(140, 140, 140),
+    IconCl = Color3.fromRGB(200, 200, 200),
+    StrokeUi = true -- container strokes only
+})
+```
+---
+## Loading Screen
+
+```luau
+local loading = window:AddLoadingScreen({
+    title = "fire ui",
+    textload = "Loading...",
+    indicatorload = true,
+    duration = 5
+})
+```
+
+```luau
+loading:SetTextLoad("Loading assets...")
+window.SetTextLoad("Loading assets...")
+```
+
+
+## Icon Support
+
+[Lucide Icon](https://lucide.dev/icons/)
+
+## Tag
+
+```luau
+window:AddTag({
+    title = "Click Me",
+    icon = "globe",
+    color = Color3.fromRGB(180, 30, 30),
+    getclick = true,
+    callback = function()
+        print("hello world")
+    end
+})
+```
+
+## Open GUI
+
+```luau
+window:SetOpenGui({
+    title = "fire ui",
+    icon = "snowflake",
+    version = "v1" -- normal open button
+})
+```
+
+```luau
+window:SetOpenGui({
+    title = "fire ui",
+    icon = "snowflake",
+    version = "v2" -- mac bubble at bottom center
+})
+```
+
+## InfoTag
+
+```luau
+local window = library:window({
+    title = "Premium Hub Mobile",
+    desc = "v1.0.3",
+    infotag = true
+})
+```
+
+```luau
+-- drag left / right, "-" button on the right closes it
+window:EnableInfoTag()
+window:DisableInfoTag()
+```
+
+## Blur
+
+```luau
+local window = library:window({
+    title = "Premium Hub Mobile",
+    desc = "v1.0.3",
+    blur = true
+})
+```
+
+## SetService
+
+```luau
+local Players = SetService("Players")
+local Workspace = SetService("Workspace")
+local ReplicatedStorage = SetService("ReplicatedStorage")
+local UserInputService = SetService("UserInputService")
+```
+
+```luau
+local Players = library.SetService("Players")
+```
+
+## Window Control
+
+```luau
+window:CloseUi()
+window:OpenUi()
+window:EnableInfoTag()
+window:DisableInfoTag()
+window:SetToggleKey("G")
+window:SetTransparency(0.15)
+window:searchftr(true) -- turn search on
+window:SetSearchFtr(false) -- turn search off
+window:destroy()
+window:SetFileName("MyPremiumConfig")
+window:SaveConfig()
+window:LoadConfig()
+-- drag MainUI from the square hold button on the right of the red button
+```
+---
+## Tab
+
+```luau
+local tabMain = window:AddTab("Main", "code")
+```
+
+## Section
+
+```luau
+local section = tabMain:AddSection({
+    title = "Combat",
+    icon = "sword",
+    opened = true
+})
+```
+
+```luau
+local section = tabMain:AddSection({
+    title = "Combat",
+    icon = "sword",
+    opened = true
+})
+section:Addbutton({
+    title = "button",
+    desc = "click button",
+    callback = function()
+        print("hello world")
+    end
+})
+```
+
+## Group
+
+```luau
+local leftGroup = tabMain:AddGroup({ side = "left" })
+local rightGroup = tabMain:AddGroup({ side = "right" })
+```
+
+```luau
+local leftGroup = tabMain:AddGroup({ side = "left" })
+leftGroup:Addtoggle({
+    title = "Auto Farm Gold",
+    desc = "Enable auto repeat function",
+    value = false,
+    callback = function(state)
+        print("Auto Farm Status:", state)
+    end
+})
+```
+
+```luau
+-- group can contain elements and sections
+local leftGroup = tabMain:AddGroup({ side = "left" })
+local section = leftGroup:AddSection({
+    title = "Combat",
+    icon = "sword",
+    opened = true
+})
+```
+
+## Tabbox
+
+```luau
+local tabbox = tabMain:AddTabbox()
+local Mainbox = tabbox:AddTab("Main")
+```
+
+```luau
+local tabbox = tabMain:AddTabbox()
+local Mainbox = tabbox:AddTab("Main")
+Mainbox:Addbutton({
+    title = "button",
+    desc = "click button",
+    callback = function()
+        print("hello world")
+    end
+})
+```
+---
+## Notification
+
+```luau
+library:Notification({
+    title = "Premium Mobile Hub Loaded",
+    desc = "hello world",
+    duration = 5
+})
+```
+
+```luau
+library:Notification({
+    title = "Premium Mobile Hub Loaded",
+    desc = "hello world",
+    duration = 5,
+    icon = "info"
+})
+```
+
+## Divider
+
+```luau
+window:AddDivider()
+```
+
+```luau
+tabMain:AddDivider("divider")
+```
+
+## Title
+
+```luau
+window:AddTitle({
+    Title = "Combat",
+    Size = 9
+})
+```
+
+```luau
+tabMain:AddTitle({
+    Title = "Combat",
+    Size = 14
+})
+```
+
+## Label
+
+```luau
+window:label({
+    text = "hello world",
+    size = 12
+})
+```
+
+```luau
+local label = tabMain:label({
+    text = "hello world",
+    size = 12
+})
+label:SetText("new label")
+label:SetSize(14)
+```
+---
+## Button
+
+```luau
+tabMain:Addbutton({
+    title = "button",
+    desc = "click button",
+    callback = function()
+        print("hello world")
+    end
+})
+```
+
+## Toggle
+
+```luau
+local toggle = tabMain:Addtoggle({
+    title = "Auto Farm Gold",
+    desc = "Enable auto repeat function",
+    value = false,
+    callback = function(state)
+        print("Auto Farm Status:", state)
+    end
+})
+```
+
+```luau
+toggle:SetValue(true)
+toggle:SetValue(false)
+```
+
+## Slider
+
+```luau
+-- dot indicator, snaps to Step
+local slider = tabMain:AddSlider({
+    Title = "Character Speed",
+    Desc = "Set player WalkSpeed",
+    Step = 1,
+    Value = { Min = 16, Max = 250, Default = 16 },
+    Callback = function(value)
+        print(value)
+    end
+})
+```
+
+```luau
+slider:SetValue(50)
+```
+
+## Dropdown
+
+```luau
+local dropdown = tabMain:AddDropdown({
+    Title = "mode",
+    Desc = "choose value",
+    Values = { "Lobby", "Farm Zone", "VIP Room", "Shop" },
+    Value = { "Lobby" },
+    Multi = false,
+    Search = true,
+    Callback = function(selected)
+        print(selected)
+    end
+})
+```
+
+```luau
+dropdown:SetValue("Farm Zone")
+dropdown:SetValue({ "Lobby", "Shop" })
+dropdown:SetValues({ "Lobby", "Farm Zone", "VIP Room" }) -- change dropdown values
+local values = dropdown:GetValues() -- get current values
+```
+
+## Paragraph
+
+```luau
+local prgf = tabMain:AddParagraph({
+    Title = "this a paragraph",
+    Desc = "set this element as you like",
+    Color = "Red",
+    Button = {
+        Title = "Click",
+        Callback = function()
+            print("hello world")
+        end
+    }
+})
+```
+
+```luau
+prgf:SetDesc("hello")
+prgf:SetTitle("new title")
+prgf:SetColor("Blue")
+```
+
+```luau
+prgf:AddButton({
+    Title = "Click",
+    Callback = function()
+        print("hello world")
+    end
+})
+```
+
+```luau
+prgf:AddButtons({
+    {
+        Title = "Yes",
+        Callback = function()
+            print("yes")
+        end
+    },
+    {
+        Title = "No",
+        Callback = function()
+            print("no")
+        end
+    }
+})
+```
+
+## Input
+
+```luau
+local input = tabMain:AddInput({
+    Title = "Custom Teleport Speed",
+    Desc = "Enter teleport delay number",
+    Value = "0.5",
+    Callback = function(text)
+        print("Delay changed to:", text)
+    end
+})
+```
+
+```luau
+input:SetValue("1.5")
+```
+
+## Keybind
+
+```luau
+local keybind = tabMain:AddKeybind({
+    Title = "choose Keybind",
+    Desc = "choose your keybind",
+    Value = "E",
+    Callback = function(key)
+        print(key)
+    end
+})
+```
+
+```luau
+keybind:SetValue("F")
+keybind:SetValue(Enum.KeyCode.G)
+```
+
+## Colorpicker
+
+```luau
+local colorpicker = tabMain:AddColorpicker({
+    Title = "choose color",
+    Desc = "blue is best color",
+    Default = Color3.fromRGB(0, 255, 204),
+    Callback = function(color)
+        print("hello world", tostring(color))
+    end
+})
+```
+
+```luau
+colorpicker:SetValue(Color3.fromRGB(255, 0, 0))
+colorpicker:SetValue({ r = 0, g = 1, b = 0 })
+colorpicker:SetValue({ 255, 200, 0 })
+```
+
+## Code
+
+```luau
+local code = tabMain:AddCode({
+    title = "Example",
+    content = "print(\"hello world\")",
+    numline = true,
+    btncopy = true
+})
+```
+
+```luau
+code:SetContent("print(\"new\")")
+code:SetCode("print(\"new\")")
+code:SetTitle("New Title")
+code:SetNumline(true)
+code:SetBtnCopy(true)
+```
+
+## SetValue / GetValue
+
+```luau
+toggle:SetValue(true)
+dropdown:SetValue("Farm Zone")
+dropdown:SetValues({ "Lobby", "Farm Zone", "VIP Room" }) -- change dropdown values
+slider:SetValue(50)
+input:SetValue("1.5")
+keybind:SetValue("F")
+colorpicker:SetValue(Color3.fromRGB(255, 0, 0))
+label:SetText("new label")
+label:SetSize(14)
+```
+
+```luau
+local toggleValue = toggle:GetValue()
+local dropdownValue = dropdown:GetValue()
+local dropdownValues = dropdown:GetValues()
+local sliderValue = slider:GetValue()
+local inputValue = input:GetValue()
+local keybindValue = keybind:GetValue()
+local colorValue = colorpicker:GetValue()
+```
+---
+## Flags / Config
+
+```luau
+local flags = window:GetFlags()
+local value = window:GetFlag("Auto Farm Gold")
+window:SetFlag("Auto Farm Gold", true)
+```
