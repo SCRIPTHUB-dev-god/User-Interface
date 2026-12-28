@@ -2,7 +2,7 @@ function GetLibrary(requested)
     local notif = loadstring(game:HttpGet("https://raw.githubusercontent.com/SCRIPTHUB-dev-god/core-ui/refs/heads/main/notification.lua"))()
     local url
     if requested == "latest" then
-        url = "https://raw.githubusercontent.com/SCRIPTHUB-dev-god/User-Interface/refs/heads/main/ui-loader/fireui-v1.0.2.lua"
+        url = "https://raw.githubusercontent.com/SCRIPTHUB-dev-god/User-Interface/refs/heads/main/ui-loader/fireui-v1.0.3.lua"
     else
         url = "https://raw.githubusercontent.com/SCRIPTHUB-dev-god/User-Interface/refs/heads/main/ui-loader/fireui-"..requested..".lua"
     end
